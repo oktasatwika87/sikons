@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /**
  * Redirect ke halaman sesuai role untuk user yang sudah login.
@@ -58,11 +59,11 @@ export function LandingPage() {
         <div className="mt-6 flex justify-center gap-3">
           <Link
             href="/login"
-            className={buttonVariants({ variant: "outline", size: "sm" })}
+            className={cn(buttonVariants({ variant: "outline", size: "sm" }))}
           >
             Masuk
           </Link>
-          <Link href="/register" className={buttonVariants({ size: "sm" })}>
+          <Link href="/register" className={cn(buttonVariants({ size: "sm" }))}>
             Daftar
           </Link>
         </div>
