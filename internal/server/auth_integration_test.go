@@ -309,6 +309,24 @@ func TestRegister_TidakBisaMenyetelRoleSendiri(t *testing.T) {
 	if rec.Code != http.StatusBadRequest {
 		t.Errorf("status = %d, mau 400", rec.Code)
 	}
+
+	// Penolakannya pun tidak boleh membocorkan detail decoder (dulu pesannya
+	// memuat `json: unknown field "role"`).
+	var body struct {
+		Error struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.NewDecoder(rec.Body).Decode(&body); err != nil {
+		t.Fatalf("body bukan JSON: %v", err)
+	}
+	if body.Error.Code != "VALIDATION_ERROR" {
+		t.Errorf("code = %q, mau VALIDATION_ERROR", body.Error.Code)
+	}
+	if body.Error.Message != "Body request tidak valid" {
+		t.Errorf("message = %q, mau pesan umum tanpa detail decode", body.Error.Message)
+	}
 }
 
 func TestRegister_EmailSudahTerdaftar(t *testing.T) {
@@ -989,7 +1007,7 @@ func TestRefresh_PenerusSudahDicabutLewatGrace_Pencurian(t *testing.T) {
 // TestRefresh_BalasanHilang_RecoveriPenerusUmurCukup memverifikasi skenario
 // "balasan refresh hilang": server commit rotasi X->Y tapi Set-Cookie tidak
 // sampai ke browser, dan browser mengirim ulang X setelah penerus Y
-// berumur ≥ 2 detik. Cabang 2a harus ambil alih: Y dicabut, token
+// berumur >= 2 detik. Cabang 2a harus ambil alih: Y dicabut, token
 // baru Z diterbitkan, dan Z menjadi pengganti X. Keluarga tetap
 // berisi tepat 1 token aktif.
 func TestRefresh_BalasanHilang_RecoveriPenerusUmurCukup(t *testing.T) {

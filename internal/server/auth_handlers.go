@@ -67,8 +67,13 @@ type registerRequest struct {
 func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
+		// Pola yang sama dengan error tak terduga di bawah: detail lengkap
+		// ke log, pesan umum ke klien. Pesan dari decoder menyebut nama
+		// struct Go, nama field, dan tipe datanya; itu bentuk internal yang
+		// tidak berguna bagi pengguna, dan endpoint ini terbuka untuk umum.
+		s.log.Warn("register: body request tidak valid", "err", err)
 		httpx.Error(w, http.StatusBadRequest, httpx.CodeValidation,
-			"Body request tidak valid: "+err.Error(), nil)
+			"Body request tidak valid", nil)
 		return
 	}
 
