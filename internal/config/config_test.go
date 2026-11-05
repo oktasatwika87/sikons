@@ -52,3 +52,39 @@ func TestLoad_JWTSecretKosong_TetapBerhasil(t *testing.T) {
 		t.Fatalf("Load() seharusnya berhasil tanpa JWT_SECRET, tapi error: %v", err)
 	}
 }
+
+func TestLoad_TrustProxyHeaders(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://test:test@localhost:5432/test?sslmode=disable")
+
+	kasus := []struct {
+		nilai string
+		mau   bool
+		gagal bool
+	}{
+		{nilai: "", mau: false},
+		{nilai: "true", mau: true},
+		{nilai: "false", mau: false},
+		// Salah ketik harus menggagalkan start, bukan diam-diam dianggap false.
+		{nilai: "ture", gagal: true},
+	}
+
+	for _, k := range kasus {
+		t.Run("nilai="+k.nilai, func(t *testing.T) {
+			t.Setenv("TRUST_PROXY_HEADERS", k.nilai)
+
+			cfg, err := Load()
+			if k.gagal {
+				if err == nil {
+					t.Fatal("Load() seharusnya gagal untuk nilai yang bukan boolean")
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("Load() gagal: %v", err)
+			}
+			if cfg.TrustProxyHeaders != k.mau {
+				t.Errorf("TrustProxyHeaders = %v, mau %v", cfg.TrustProxyHeaders, k.mau)
+			}
+		})
+	}
+}

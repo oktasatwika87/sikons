@@ -16,6 +16,7 @@ import (
 	"github.com/oktasatwika87/sikons/internal/booking"
 	"github.com/oktasatwika87/sikons/internal/config"
 	"github.com/oktasatwika87/sikons/internal/lecturer"
+	"github.com/oktasatwika87/sikons/internal/ratelimit"
 	"github.com/oktasatwika87/sikons/internal/slotgen"
 )
 
@@ -38,6 +39,13 @@ type Server struct {
 	slotgen      *slotgen.Service
 	lecturer     *lecturer.Service
 	slotHorizon  int // hari, untuk rekonsiliasi
+
+	// Satu limiter per endpoint, supaya batas login tidak ikut menghabiskan
+	// jatah refresh dan sebaliknya. Dibuat di New, bukan di Routes, supaya
+	// hitungannya tidak hilang kalau Routes dipanggil lebih dari sekali.
+	batasLogin    *ratelimit.Limiter
+	batasRegister *ratelimit.Limiter
+	batasRefresh  *ratelimit.Limiter
 }
 
 // Deps dikumpulkan dalam satu struct, bukan dijadikan parameter berjejer.
@@ -55,6 +63,9 @@ type Deps struct {
 	Booking      *booking.Service
 	Slotgen      *slotgen.Service
 	Lecturer     *lecturer.Service
+	// Jam untuk rate limit. Boleh nil, artinya jam sistem. Test mengisinya
+	// dengan jam palsu supaya bisa memajukan waktu tanpa menunggu.
+	Jam ratelimit.Jam
 }
 
 // DB sengaja didefinisikan di SINI, di package yang MEMAKAINYA, bukan di
@@ -74,6 +85,11 @@ type DB interface {
 }
 
 func New(cfg config.Config, deps Deps) *Server {
+	jam := deps.Jam
+	if jam == nil {
+		jam = ratelimit.JamSistem{}
+	}
+
 	return &Server{
 		cfg:          cfg,
 		db:           deps.DB,
@@ -85,6 +101,10 @@ func New(cfg config.Config, deps Deps) *Server {
 		slotgen:      deps.Slotgen,
 		lecturer:     deps.Lecturer,
 		slotHorizon:  cfg.SlotHorizonDays,
+
+		batasLogin:    ratelimit.New(batasLoginJumlah, batasLoginJendela, jam),
+		batasRegister: ratelimit.New(batasRegisterJumlah, batasRegisterJendela, jam),
+		batasRefresh:  ratelimit.New(batasRefreshJumlah, batasRefreshJendela, jam),
 	}
 }
 
@@ -111,7 +131,11 @@ func (s *Server) Routes() http.Handler {
 	r.Use(corsHandler)
 
 	r.Use(middleware.RequestID)
-	r.Use(middleware.RealIP)
+	// middleware.RealIP sengaja TIDAK dipasang. Dia menimpa RemoteAddr
+	// dengan isi X-Forwarded-For / X-Real-IP kiriman klien, jadi siapa pun
+	// bisa mengarang IP-nya sendiri dan lolos dari rate limit. IP klien
+	// dibaca lewat ratelimit.IPKlien, yang hanya memercayai header saat
+	// TRUST_PROXY_HEADERS=true.
 	r.Use(s.requestLogger)
 	// Recoverer menangkap panic di dalam handler supaya satu bug tidak
 	// mematikan seluruh proses. Diletakkan SETELAH logger supaya panic-nya
@@ -123,10 +147,13 @@ func (s *Server) Routes() http.Handler {
 	r.Get("/readyz", s.handleReadyz)
 
 	r.Route("/api/v1", func(r chi.Router) {
-		// Terbuka untuk umum.
-		r.Post("/auth/register", s.handleRegister)
-		r.Post("/auth/login", s.handleLogin)
-		r.Post("/auth/refresh", s.handleRefresh)
+		// Terbuka untuk umum, jadi dibatasi per IP. Tanpa batas, login bisa
+		// dipakai menebak password tanpa henti dan register bisa dipakai
+		// membuat akun massal. Logout tidak dibatasi: dia hanya bisa
+		// mencabut sesi milik pemegang cookie-nya sendiri.
+		r.With(s.batasiPerIP(s.batasRegister)).Post("/auth/register", s.handleRegister)
+		r.With(s.batasiPerIP(s.batasLogin)).Post("/auth/login", s.handleLogin)
+		r.With(s.batasiPerIP(s.batasRefresh)).Post("/auth/refresh", s.handleRefresh)
 		r.Post("/auth/logout", s.handleLogout)
 
 		// Browsing dosen: publik karena:

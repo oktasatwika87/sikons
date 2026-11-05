@@ -30,12 +30,13 @@ type errorEnvelope struct {
 // Kode error yang sudah pasti dipakai. Dikumpulkan sebagai konstanta supaya
 // salah ketik ketahuan saat compile, bukan saat frontend kebingungan.
 const (
-	CodeValidation   = "VALIDATION_ERROR"
-	CodeUnauthorized = "UNAUTHORIZED"
-	CodeForbidden    = "FORBIDDEN"
-	CodeNotFound     = "NOT_FOUND"
-	CodeConflict     = "CONFLICT"
-	CodeInternal     = "INTERNAL_ERROR"
+	CodeValidation      = "VALIDATION_ERROR"
+	CodeUnauthorized    = "UNAUTHORIZED"
+	CodeForbidden       = "FORBIDDEN"
+	CodeNotFound        = "NOT_FOUND"
+	CodeConflict        = "CONFLICT"
+	CodeInternal        = "INTERNAL_ERROR"
+	CodeTooManyRequests = "TOO_MANY_REQUESTS"
 )
 
 func JSON(w http.ResponseWriter, status int, payload any) {

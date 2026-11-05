@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"os"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -33,6 +34,9 @@ type Config struct {
 	ReminderMaxAttempts  int           // maks percobaan kirim email
 	// CORS untuk frontend Next.js.WAJIB diganti ke domain frontend asli saat deploy.
 	CORSAllowedOrigins []string
+	// TrustProxyHeaders: kalau true, IP klien untuk rate limit dibaca dari
+	// entri paling kanan X-Forwarded-For (ditulis Caddy), bukan RemoteAddr.
+	TrustProxyHeaders bool
 }
 
 // Load membaca env dan mengembalikan error kalau ada yang wajib tapi kosong.
@@ -149,6 +153,20 @@ func Load() (Config, error) {
 				cfg.CORSAllowedOrigins = append(cfg.CORSAllowedOrigins, o)
 			}
 		}
+	}
+
+	// TRUST_PROXY_HEADERS: nyalakan HANYA kalau api berada di belakang
+	// reverse proxy (Caddy) yang menulis X-Forwarded-For, dan port api tidak
+	// bisa dihubungi langsung dari luar. Kalau dinyalakan saat api terbuka
+	// ke internet, klien bisa mengarang IP lewat header itu dan lolos dari
+	// rate limit. Nilai yang bukan boolean ditolak saat start, supaya salah
+	// ketik ("ture") tidak diam-diam berarti false.
+	if v := os.Getenv("TRUST_PROXY_HEADERS"); v != "" {
+		b, err := strconv.ParseBool(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("TRUST_PROXY_HEADERS %q harus true atau false: %w", v, err)
+		}
+		cfg.TrustProxyHeaders = b
 	}
 
 	// Dikumpulkan dulu semuanya, baru dilaporkan sekaligus. Melaporkan satu
