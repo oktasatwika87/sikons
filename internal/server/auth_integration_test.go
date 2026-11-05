@@ -324,7 +324,7 @@ func TestRegister_TidakBisaMenyetelRoleSendiri(t *testing.T) {
 	if body.Error.Code != "VALIDATION_ERROR" {
 		t.Errorf("code = %q, mau VALIDATION_ERROR", body.Error.Code)
 	}
-	if body.Error.Message != "Body request tidak valid" {
+	if body.Error.Message != "Isi permintaan tidak valid" {
 		t.Errorf("message = %q, mau pesan umum tanpa detail decode", body.Error.Message)
 	}
 }

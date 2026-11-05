@@ -161,10 +161,12 @@ func (s *Server) handleUpdateAvailabilityRule(w http.ResponseWriter, r *http.Req
 		return
 	}
 
+	// PATCH hanya menerima effective_to dan is_active. Field lain (misalnya
+	// start_time) ditolak dengan menyebut namanya, supaya klien tahu field
+	// mana yang tidak boleh diubah.
 	var req updateRuleRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
-		httpx.Error(w, http.StatusUnprocessableEntity, httpx.CodeValidation,
-			"Field tidak diizinkan: "+err.Error(), nil)
+		s.tolakBodySebutField(w, r, err)
 		return
 	}
 

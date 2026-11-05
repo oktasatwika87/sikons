@@ -133,7 +133,7 @@ func TestBodyRusak_TidakMembocorkanDetailDecode(t *testing.T) {
 				if body.Error.Code != httpx.CodeValidation {
 					t.Errorf("code = %q, mau %q", body.Error.Code, httpx.CodeValidation)
 				}
-				if body.Error.Message != "Body request tidak valid" {
+				if body.Error.Message != "Isi permintaan tidak valid" {
 					t.Errorf("message = %q, mau pesan umum tanpa detail decode", body.Error.Message)
 				}
 				if len(body.Error.Details) != 0 {
@@ -142,10 +142,86 @@ func TestBodyRusak_TidakMembocorkanDetailDecode(t *testing.T) {
 
 				// Detailnya tetap tercatat di log, supaya masalah di sisi
 				// klien masih bisa dilacak.
-				if !logMemuat(t, catatan.Bytes(), "body request tidak valid", e.path, detail) {
+				if !logMemuat(t, catatan.Bytes(), "isi permintaan tidak valid", e.path, detail) {
 					t.Errorf("log tidak memuat detail decode %q:\n%s", detail, catatan.String())
 				}
 			})
 		}
+	}
+}
+
+// PATCH aturan ketersediaan sengaja menyebut nama field yang ditolak, tapi
+// teks error decoder (nama struct Go updateRuleRequest, tipe data) tidak
+// boleh ikut terkirim. Error yang tidak menyangkut satu field dijawab dengan
+// pesan umum seperti handler lain.
+func TestPatchAturan_SebutFieldTanpaDetailDecoder(t *testing.T) {
+	tokens, err := auth.NewTokenIssuer(secretUji, 15*time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, _, err := tokens.Issue(auth.Identity{
+		UserID: "11111111-1111-1111-1111-111111111111", Role: auth.RoleLecturer,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const path = "/api/v1/availability-rules/33333333-3333-3333-3333-333333333333"
+
+	kasus := []struct {
+		nama   string
+		body   string
+		status int
+		pesan  string
+	}{
+		{"field tidak diizinkan", `{"start_time":"10:00"}`, http.StatusUnprocessableEntity, "Field tidak diizinkan: start_time"},
+		{"tipe effective_to salah", `{"effective_to":5}`, http.StatusUnprocessableEntity, "Nilai field tidak valid: effective_to"},
+		{"tipe is_active salah", `{"is_active":"ya"}`, http.StatusUnprocessableEntity, "Nilai field tidak valid: is_active"},
+		{"bukan JSON", `bukan json`, http.StatusBadRequest, "Isi permintaan tidak valid"},
+		{"lebih dari satu objek", `{}{}`, http.StatusBadRequest, "Isi permintaan tidak valid"},
+	}
+
+	for _, k := range kasus {
+		t.Run(k.nama, func(t *testing.T) {
+			detail := errDecodeUntuk(t, k.body, &updateRuleRequest{})
+
+			var catatan bytes.Buffer
+			s := New(config.Config{Env: "test"}, Deps{
+				Tokens: tokens,
+				Log:    slog.New(slog.NewJSONHandler(&catatan, nil)),
+			})
+			r := httptest.NewRequest(http.MethodPatch, path, strings.NewReader(k.body))
+			r.Header.Set("Authorization", "Bearer "+token)
+			rec := httptest.NewRecorder()
+			s.Routes().ServeHTTP(rec, r)
+
+			if rec.Code != k.status {
+				t.Fatalf("status = %d, mau %d; body = %s", rec.Code, k.status, rec.Body.String())
+			}
+			mentah := rec.Body.String()
+			for _, terlarang := range []string{"updateRuleRequest", "json:", "Go struct", "of type", "unmarshal"} {
+				if strings.Contains(mentah, terlarang) {
+					t.Errorf("response membocorkan %q: %s", terlarang, mentah)
+				}
+			}
+
+			var body struct {
+				Error struct {
+					Code    string `json:"code"`
+					Message string `json:"message"`
+				} `json:"error"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+				t.Fatalf("body bukan JSON: %v", err)
+			}
+			if body.Error.Code != httpx.CodeValidation {
+				t.Errorf("code = %q, mau %q", body.Error.Code, httpx.CodeValidation)
+			}
+			if body.Error.Message != k.pesan {
+				t.Errorf("message = %q, mau %q", body.Error.Message, k.pesan)
+			}
+			if !logMemuat(t, catatan.Bytes(), "isi permintaan tidak valid", path, detail) {
+				t.Errorf("log tidak memuat detail decode %q:\n%s", detail, catatan.String())
+			}
+		})
 	}
 }
