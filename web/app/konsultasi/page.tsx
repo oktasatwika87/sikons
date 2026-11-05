@@ -223,7 +223,7 @@ function KonsultasiCard({ booking, isStudent, onCancel }: KonsultasiCardProps) {
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <CardTitle className="truncate">{booking.topic}</CardTitle>
+            <CardTitle className="text-base truncate">{booking.topic}</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">
               {counterpartyName}
               {counterpartySub && (

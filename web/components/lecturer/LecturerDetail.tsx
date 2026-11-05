@@ -186,7 +186,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="tabular-nums">
+            <CardTitle className="text-base tabular-nums">
               {formatWeekRangeLabel(weekAnchor)}
             </CardTitle>
             <div className="flex gap-2">

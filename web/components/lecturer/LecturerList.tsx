@@ -169,7 +169,7 @@ export function LecturerList() {
                 className="block rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/50"
               >
                 <div className="flex flex-col gap-1">
-                  <h2 className="text-xl font-bold">{lecturer.full_name}</h2>
+                  <h2 className="text-base font-bold">{lecturer.full_name}</h2>
                   <p className="text-sm text-muted-foreground">
                     {lecturer.department}
                     {lecturer.room ? ` · ${lecturer.room}` : ""}

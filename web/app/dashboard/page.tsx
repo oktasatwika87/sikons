@@ -290,7 +290,7 @@ function BookingCard({ booking, onComplete, onNoShow, upcoming = false }: Bookin
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <CardTitle>{booking.topic}</CardTitle>
+            <CardTitle className="text-base">{booking.topic}</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground tabular-nums">
               {formatJakartaLongDate(booking.slot.start_at)} ·{" "}
               {formatTimeRange(booking.slot.start_at, booking.slot.end_at)}
