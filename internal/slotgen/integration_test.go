@@ -2,6 +2,7 @@ package slotgen
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"os"
 	"testing"
@@ -11,32 +12,53 @@ import (
 )
 
 // Test integrasi untuk slotgen.
-// Memerlukan database Postgres sungguhan.
+// Memerlukan database Postgres sungguhan, dan HANYA yang ditunjuk
+// TEST_DATABASE_URL. Dulu kalau variabel itu kosong, TestMain diam-diam
+// memakai database development, dan setiap putaran meninggalkan akun
+// "Dosen Uji" dan "Mahasiswa Uji" di sana.
 
+// poolUji nil kalau TEST_DATABASE_URL kosong. Test integrasi lalu dilewati
+// lewat butuhDatabase, sedangkan test unit di service_test.go (paket yang
+// sama) tetap jalan.
 var poolUji *pgxpool.Pool
 
 func TestMain(m *testing.M) {
 	dsn := os.Getenv("TEST_DATABASE_URL")
 	if dsn == "" {
-		dsn = "postgres://sikons:sikons_dev@localhost:5433/sikons?sslmode=disable"
+		fmt.Println("TEST_DATABASE_URL kosong: test integrasi slotgen dilewati, test unit tetap jalan")
+		os.Exit(m.Run())
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 
+	// URL diisi tapi database tidak bisa dihubungi: gagal, jangan keluar
+	// dengan kode 0. Keluar diam-diam membuat CI tampak hijau tanpa satu
+	// pun test integrasi berjalan.
 	var err error
 	poolUji, err = pgxpool.New(ctx, dsn)
 	if err != nil {
-		os.Exit(0)
+		fmt.Println("TEST_DATABASE_URL tidak valid:", err)
+		os.Exit(1)
 	}
 	if err := poolUji.Ping(ctx); err != nil {
 		poolUji.Close()
-		os.Exit(0)
+		fmt.Println("database uji di TEST_DATABASE_URL tidak merespons:", err)
+		os.Exit(1)
 	}
 
 	kode := m.Run()
 	poolUji.Close()
 	os.Exit(kode)
+}
+
+// butuhDatabase melewati test kalau tidak ada database uji. Dipanggil dari
+// buatDosen, langkah pertama setiap test integrasi di file ini.
+func butuhDatabase(t *testing.T) {
+	t.Helper()
+	if poolUji == nil {
+		t.Skip("TEST_DATABASE_URL kosong: test integrasi slotgen dilewati")
+	}
 }
 
 func getSvc() *Service {
@@ -57,6 +79,7 @@ func nextMondayAfter(d time.Time) time.Time {
 
 func buatDosen(t *testing.T) string {
 	t.Helper()
+	butuhDatabase(t)
 	var id string
 	err := poolUji.QueryRow(context.Background(), `
 		INSERT INTO users (email, password_hash, full_name, role)
