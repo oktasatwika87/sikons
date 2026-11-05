@@ -1,0 +1,46 @@
+# Caddyfile produksi SIKONS, dipakai service caddy di docker-compose.prod.yml.
+#
+# Satu origin: browser hanya bicara dengan Caddy di https://DOMAIN.
+#   /api/*   ke api:8080, path TIDAK diubah
+#   sisanya  ke web:3000 (Next.js)
+#
+# Sertifikat TLS diambil dan diperpanjang otomatis oleh Caddy (Let's Encrypt
+# atau ZeroSSL), dan HTTP di port 80 otomatis dialihkan ke HTTPS. Untuk
+# mencoba di laptop, DOMAIN=localhost membuat Caddy memakai CA lokalnya
+# sendiri (browser akan memperingatkan sertifikatnya).
+
+{$DOMAIN} {
+	# HSTS: setelah satu kunjungan HTTPS, browser menolak memakai HTTP ke
+	# domain ini selama setahun. Dipasang di sini, bukan di Next, karena
+	# hanya Caddy yang memegang TLS.
+	#
+	# Sengaja tanpa includeSubDomains dan preload: keduanya ikut mengikat
+	# subdomain lain dan susah ditarik kembali kalau suatu subdomain belum
+	# siap HTTPS.
+	header Strict-Transport-Security "max-age=31536000"
+
+	encode zstd gzip
+
+	# handle, BUKAN handle_path. handle_path membuang awalan /api, sehingga
+	# api menerima /v1/... dan rutenya tidak cocok. Lebih penting lagi,
+	# cookie refresh diterbitkan dengan Path=/api/v1/auth: path yang dilihat
+	# browser harus tetap /api/v1/... supaya cookie itu ikut terkirim.
+	#
+	# Caddy mengisi X-Forwarded-For dengan IP klien yang terhubung ke dia.
+	# api membaca entri paling kanan header itu untuk rate limit
+	# (TRUST_PROXY_HEADERS=true di compose).
+	handle /api/* {
+		reverse_proxy api:8080
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+
+	# Log akses ke stdout (docker compose logs caddy). Dipakai juga untuk
+	# memastikan IP klien yang terlihat adalah IP asli, bukan IP gateway
+	# Docker.
+	log {
+		output stdout
+	}
+}

@@ -1,5 +1,9 @@
-# Rahasia
+# Rahasia. Semua .env.* diabaikan (termasuk .env.prod), kecuali file contoh
+# yang memang sengaja di-commit.
 .env
+.env.*
+!.env.example
+!.env.prod.example
 *.pem
 
 # Hasil build, binary hasil `go build`, jangan sampai ikut ter-commit

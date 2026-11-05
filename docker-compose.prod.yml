@@ -1,0 +1,221 @@
+# Compose PRODUKSI SIKONS. docker-compose.yml tetap khusus development
+# (Postgres + migrate saja); file ini menjalankan semuanya di satu server.
+#
+# Pemakaian, dari root repo di server:
+#
+#   cp .env.prod.example .env.prod      # lalu isi nilainya
+#   docker compose --env-file .env.prod -f docker-compose.prod.yml up -d --build
+#
+# --env-file wajib ada di setiap perintah (up, logs, run, down): nilai di
+# bawah diambil dari situ. Variabel wajib ditulis ${NAMA:?pesan}, jadi kalau
+# lupa, compose berhenti dengan pesan yang jelas alih-alih menyalakan
+# container dengan rahasia kosong.
+#
+# Yang menyala dengan `up` biasa: caddy, web, api, postgres, dan migrate
+# (sekali jalan, sebelum api). Dua layanan lain memakai profile supaya demo
+# tetap bisa jalan tanpa RESEND_API_KEY:
+#
+#   --profile email   worker reminder email (butuh RESEND_API_KEY)
+#   --profile slot    generate-slots, sekali jalan. Untuk cron di server:
+#     docker compose --env-file .env.prod -f docker-compose.prod.yml --profile slot run --rm generate-slots
+#
+# Nama project dipatok supaya container, jaringan, dan volume produksi tidak
+# pernah tertukar dengan milik docker-compose.yml dev di folder yang sama.
+name: sikons-prod
+
+# ---------------------------------------------------------------- potongan bersama
+# Blok x-* diabaikan compose; isinya dipakai ulang lewat anchor YAML.
+
+# Satu URL koneksi untuk api, worker, generate-slots, dan migrate.
+# sslmode=disable karena Postgres ada di jaringan Docker internal di host
+# yang sama dan tidak pernah dibuka ke luar. Kalau database pindah ke host
+# lain atau layanan terkelola, ganti ke sslmode=require (atau verify-full).
+x-database-url: &database-url "postgres://${POSTGRES_USER:-sikons}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env.prod}@postgres:5432/${POSTGRES_DB:-sikons}?sslmode=disable"
+
+# Driver log bawaan Docker tidak pernah memutar file log, dan lama-lama
+# disk server penuh. Tiap container dibatasi 3 file x 10 MB.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
+# Image backend dibangun dari Dockerfile di root. api, worker, dan
+# generate-slots memakai Dockerfile yang sama, jadi build kedua dan ketiga
+# hanya memakai ulang cache. Tidak ada `image:` supaya compose tidak pernah
+# mencoba menarik image bernama sama dari registry.
+#
+# read_only + cap_drop + no-new-privileges: biner Go tidak menulis apa pun
+# ke disk dan tidak butuh hak khusus kernel, jadi semuanya dicabut.
+x-backend: &backend
+  build:
+    context: .
+    dockerfile: Dockerfile
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  logging: *logging
+  networks: [db]
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+
+services:
+  # -------------------------------------------------------------- caddy
+  caddy:
+    image: caddy:2.11-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp" # HTTP/3
+    environment:
+      DOMAIN: ${DOMAIN:?DOMAIN wajib diisi di .env.prod}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Sertifikat dan kunci akun ACME. WAJIB volume: tanpa ini setiap
+      # container dibuat ulang Caddy meminta sertifikat baru dan cepat kena
+      # batas jumlah permintaan Let's Encrypt.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - api
+      - web
+    logging: *logging
+    networks: [depan]
+
+  # -------------------------------------------------------------- web
+  web:
+    build:
+      context: ./web
+      args:
+        # Ditanam ke bundle browser saat build. Path relatif: browser
+        # memanggil api di origin yang sama lewat Caddy.
+        NEXT_PUBLIC_API_URL: /api/v1
+    restart: unless-stopped
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    logging: *logging
+    networks: [depan]
+
+  # -------------------------------------------------------------- api
+  api:
+    <<: *backend
+    command: ["/usr/local/bin/api"]
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      HTTP_PORT: "8080"
+      DATABASE_URL: *database-url
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET wajib diisi di .env.prod}
+      # api hanya bisa dihubungi lewat Caddy (tidak ada `ports`), jadi
+      # X-Forwarded-For yang sampai ke sini selalu ditulis Caddy.
+      TRUST_PROXY_HEADERS: "true"
+      # Satu origin, jadi browser tidak pernah mengirim request CORS ke api.
+      # Diisi origin sendiri supaya nilai bawaan dev (localhost:3000) tidak
+      # berlaku di produksi.
+      CORS_ALLOWED_ORIGINS: https://${DOMAIN:?DOMAIN wajib diisi di .env.prod}
+      # Opsional: kosong berarti nilai bawaan aplikasi.
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      ACCESS_TOKEN_TTL: ${ACCESS_TOKEN_TTL:-}
+      CAMPUS_TIMEZONE: ${CAMPUS_TIMEZONE:-}
+      SLOT_HORIZON_DAYS: ${SLOT_HORIZON_DAYS:-}
+      BOOKING_MIN_LEAD_MINUTES: ${BOOKING_MIN_LEAD_MINUTES:-}
+      BOOKING_CANCEL_MIN_HOURS: ${BOOKING_CANCEL_MIN_HOURS:-}
+      REMINDER_LEAD_HOURS: ${REMINDER_LEAD_HOURS:-}
+    networks: [depan, db]
+
+  # -------------------------------------------------------------- worker
+  worker:
+    <<: *backend
+    profiles: ["email"]
+    command: ["/usr/local/bin/worker"]
+    restart: unless-stopped
+    environment:
+      APP_ENV: production
+      DATABASE_URL: *database-url
+      # Tidak ditulis ${...:?}: compose memeriksa seluruh file, termasuk
+      # layanan yang profile-nya tidak aktif, jadi `up` biasa ikut gagal
+      # kalau kuncinya kosong. Worker sendiri menolak start tanpa kunci ini.
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      EMAIL_FROM: ${EMAIL_FROM:-}
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      CAMPUS_TIMEZONE: ${CAMPUS_TIMEZONE:-}
+      REMINDER_LEAD_HOURS: ${REMINDER_LEAD_HOURS:-}
+      REMINDER_POLL_INTERVAL: ${REMINDER_POLL_INTERVAL:-}
+      REMINDER_MAX_ATTEMPTS: ${REMINDER_MAX_ATTEMPTS:-}
+
+  # -------------------------------------------------------------- generate-slots
+  generate-slots:
+    <<: *backend
+    profiles: ["slot"]
+    command: ["/usr/local/bin/generate-slots"]
+    restart: "no"
+    environment:
+      APP_ENV: production
+      DATABASE_URL: *database-url
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      # Harus sama dengan api: keduanya menghitung slot dengan zona dan
+      # horizon yang sama.
+      CAMPUS_TIMEZONE: ${CAMPUS_TIMEZONE:-}
+      SLOT_HORIZON_DAYS: ${SLOT_HORIZON_DAYS:-}
+
+  # -------------------------------------------------------------- migrate
+  # Cara yang sama dengan docker-compose.yml dev dan Makefile: image
+  # golang-migrate dengan folder migrations dipasang read-only. Tanpa
+  # profile, jadi ikut jalan setiap `up` dan berhenti setelah selesai;
+  # api baru dinyalakan kalau migrate keluar dengan sukses. Menjalankannya
+  # ulang aman: migrasi yang sudah diterapkan dilewati.
+  #
+  # Perintah lain lewat run, misalnya:
+  #   docker compose --env-file .env.prod -f docker-compose.prod.yml run --rm migrate version
+  migrate:
+    image: migrate/migrate:v4.17.1
+    restart: "no"
+    volumes:
+      - ./migrations:/migrations:ro
+    # URL-nya sama dengan x-database-url di atas; ditulis ulang karena YAML
+    # tidak bisa menyambung anchor dengan awalan "-database=".
+    entrypoint:
+      - migrate
+      - -path=/migrations
+      - -database=postgres://${POSTGRES_USER:-sikons}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env.prod}@postgres:5432/${POSTGRES_DB:-sikons}?sslmode=disable
+    command: ["up"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    logging: *logging
+    networks: [db]
+
+  # -------------------------------------------------------------- postgres
+  # Tidak ada `ports`: Postgres hanya bisa dihubungi dari jaringan db di
+  # dalam compose, tidak dari internet maupun dari host lain.
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sikons}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD wajib diisi di .env.prod}
+      POSTGRES_DB: ${POSTGRES_DB:-sikons}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # $$ supaya variabelnya dibaca shell di dalam container, bukan diganti
+      # compose.
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    logging: *logging
+    networks: [db]
+
+# Dua jaringan: caddy dan web tidak bisa menghubungi Postgres sama sekali.
+# Hanya api yang ada di keduanya.
+networks:
+  depan:
+  db:
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:
