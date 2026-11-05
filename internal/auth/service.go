@@ -44,12 +44,17 @@ type RegisterInput struct {
 // tidak memakai frontend-mu. Akun dosen dan admin dibuat lewat jalur terpisah
 // yang sudah terautentikasi.
 func (s *Service) Register(ctx context.Context, in RegisterInput) (*User, error) {
+	// Kesalahan input dikembalikan sebagai error bernama (ErrEmailInvalid,
+	// ErrFullNameRequired, dan ErrIdentityNumberTaken di bawah), bukan
+	// fmt.Errorf polos, supaya handler bisa mengenalinya dengan errors.Is.
+	// Dulu ketiganya jatuh ke cabang error tak terduga dan pengguna
+	// menerima 500.
 	email := normalkanEmail(in.Email)
 	if email == "" || !strings.Contains(email, "@") {
-		return nil, fmt.Errorf("email tidak valid")
+		return nil, ErrEmailInvalid
 	}
 	if strings.TrimSpace(in.FullName) == "" {
-		return nil, fmt.Errorf("nama lengkap wajib diisi")
+		return nil, ErrFullNameRequired
 	}
 
 	hash, err := HashPassword(in.Password)
@@ -71,12 +76,15 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (*User, error)
 	).Scan(&u.ID, &u.Email, &u.FullName, &u.Role, &u.IdentityNumber, &u.IsActive, &u.CreatedAt)
 	if err != nil {
 		var pgErr *pgconn.PgError
+		// 23505 = unique_violation. Nama di bawah adalah nama indeks unik di
+		// migrasi 000001: users_email_key (lower(email)) dan
+		// users_identity_number_key (parsial, hanya NIM yang tidak NULL).
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
 			switch pgErr.ConstraintName {
 			case "users_email_key":
 				return nil, ErrEmailTaken
 			case "users_identity_number_key":
-				return nil, fmt.Errorf("NIM sudah terdaftar")
+				return nil, ErrIdentityNumberTaken
 			}
 		}
 		return nil, fmt.Errorf("menyimpan user: %w", err)

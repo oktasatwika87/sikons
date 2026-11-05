@@ -17,6 +17,9 @@ const (
 
 var (
 	ErrEmailTaken          = errors.New("email sudah terdaftar")
+	ErrIdentityNumberTaken = errors.New("NIM sudah terdaftar")
+	ErrEmailInvalid        = errors.New("email tidak valid")
+	ErrFullNameRequired    = errors.New("nama lengkap wajib diisi")
 	ErrInvalidCredentials  = errors.New("email atau kata sandi salah")
 	ErrAccountInactive     = errors.New("akun dinonaktifkan")
 	ErrPasswordTooShort    = errors.New("kata sandi minimal 8 karakter")

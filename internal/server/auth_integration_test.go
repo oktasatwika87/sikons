@@ -384,6 +384,122 @@ func pesanError(t *testing.T, rec *httptest.ResponseRecorder) string {
 	return body.Error.Message
 }
 
+// errorRegister membaca status, code, dan message dari response register.
+func errorRegister(t *testing.T, rec *httptest.ResponseRecorder) (int, string, string) {
+	t.Helper()
+	var body struct {
+		Error struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("body bukan JSON: %v (%s)", err, rec.Body.String())
+	}
+	return rec.Code, body.Error.Code, body.Error.Message
+}
+
+// Input yang salah adalah kesalahan pengguna, bukan kesalahan server. Dulu
+// email tidak valid dan nama kosong dibalas 500 karena Register
+// mengembalikan fmt.Errorf polos yang tidak dikenali handler.
+func TestRegister_InputTidakValidDibalas422(t *testing.T) {
+	kasus := []struct {
+		nama     string
+		email    string
+		fullName string
+		pesan    string
+	}{
+		{"email tanpa @", "bukan-email", "Ani", "email tidak valid"},
+		{"email kosong", "", "Ani", "email tidak valid"},
+		{"nama kosong", emailUnik("tanpanama"), "", "nama lengkap wajib diisi"},
+		{"nama hanya spasi", emailUnik("spasi"), "   ", "nama lengkap wajib diisi"},
+	}
+	for _, k := range kasus {
+		t.Run(k.nama, func(t *testing.T) {
+			h := serverLengkap(t)
+			rec := kirim(t, h, http.MethodPost, "/api/v1/auth/register", map[string]string{
+				"email":     k.email,
+				"password":  "password-yang-cukup-panjang",
+				"full_name": k.fullName,
+			}, "")
+
+			status, kode, pesan := errorRegister(t, rec)
+			if status != http.StatusUnprocessableEntity {
+				t.Fatalf("status = %d, mau 422 (body: %s)", status, rec.Body.String())
+			}
+			if kode != "VALIDATION_ERROR" {
+				t.Errorf("code = %q, mau VALIDATION_ERROR", kode)
+			}
+			if pesan != k.pesan {
+				t.Errorf("message = %q, mau %q", pesan, k.pesan)
+			}
+		})
+	}
+}
+
+// NIM unik lewat indeks users_identity_number_key. Mahasiswa kedua dengan NIM
+// yang sama harus mendapat 409, bukan 500.
+func TestRegister_NIMSudahTerdaftarDibalas409(t *testing.T) {
+	h := serverLengkap(t)
+	nim := fmt.Sprintf("NIM-GANDA-%d-%d", time.Now().UnixNano(), penghitungUnik.Add(1))
+
+	rec := kirim(t, h, http.MethodPost, "/api/v1/auth/register", map[string]string{
+		"email":           emailUnik("nim-pertama"),
+		"password":        "password-yang-cukup-panjang",
+		"full_name":       "Pemilik NIM",
+		"identity_number": nim,
+	}, "")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("register pertama gagal: %s", rec.Body.String())
+	}
+
+	rec = kirim(t, h, http.MethodPost, "/api/v1/auth/register", map[string]string{
+		"email":           emailUnik("nim-kedua"),
+		"password":        "password-yang-cukup-panjang",
+		"full_name":       "Peniru NIM",
+		"identity_number": nim,
+	}, "")
+	status, kode, pesan := errorRegister(t, rec)
+	if status != http.StatusConflict {
+		t.Fatalf("status = %d, mau 409 (body: %s)", status, rec.Body.String())
+	}
+	if kode != "IDENTITY_NUMBER_TAKEN" {
+		t.Errorf("code = %q, mau IDENTITY_NUMBER_TAKEN", kode)
+	}
+	if pesan != "NIM sudah terdaftar" {
+		t.Errorf("message = %q, mau %q", pesan, "NIM sudah terdaftar")
+	}
+}
+
+// Email unik lewat indeks users_email_key pada lower(email): kapitalisasi
+// yang berbeda tetap dianggap email yang sama dan dibalas 409.
+func TestRegister_EmailBedaKapitalTetapDibalas409(t *testing.T) {
+	h := serverLengkap(t)
+	email := emailUnik("kapital")
+
+	rec := kirim(t, h, http.MethodPost, "/api/v1/auth/register", map[string]string{
+		"email":     email,
+		"password":  "password-yang-cukup-panjang",
+		"full_name": "Huruf Kecil",
+	}, "")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("register pertama gagal: %s", rec.Body.String())
+	}
+
+	rec = kirim(t, h, http.MethodPost, "/api/v1/auth/register", map[string]string{
+		"email":     strings.ToUpper(email),
+		"password":  "password-yang-cukup-panjang",
+		"full_name": "Huruf Besar",
+	}, "")
+	status, kode, _ := errorRegister(t, rec)
+	if status != http.StatusConflict {
+		t.Fatalf("status = %d, mau 409 (body: %s)", status, rec.Body.String())
+	}
+	if kode != "EMAIL_TAKEN" {
+		t.Errorf("code = %q, mau EMAIL_TAKEN", kode)
+	}
+}
+
 // Login yang gagal harus memberi jawaban yang PERSIS SAMA, baik email itu
 // terdaftar maupun tidak. Kalau berbeda, halaman login berubah jadi alat untuk
 // mendata siapa saja yang punya akun di sistem ini.

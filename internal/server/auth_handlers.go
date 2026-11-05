@@ -86,8 +86,15 @@ func (s *Server) handleRegister(w http.ResponseWriter, r *http.Request) {
 		case errors.Is(err, auth.ErrEmailTaken):
 			httpx.Error(w, http.StatusConflict, "EMAIL_TAKEN",
 				"Email sudah terdaftar", nil)
+		case errors.Is(err, auth.ErrIdentityNumberTaken):
+			httpx.Error(w, http.StatusConflict, "IDENTITY_NUMBER_TAKEN",
+				"NIM sudah terdaftar", nil)
 		case errors.Is(err, auth.ErrPasswordTooShort),
-			errors.Is(err, auth.ErrPasswordTooLong):
+			errors.Is(err, auth.ErrPasswordTooLong),
+			errors.Is(err, auth.ErrEmailInvalid),
+			errors.Is(err, auth.ErrFullNameRequired):
+			// Pesan keempat error ini memang disusun untuk dibaca pengguna,
+			// jadi boleh dikirim apa adanya.
 			httpx.Error(w, http.StatusUnprocessableEntity, httpx.CodeValidation,
 				err.Error(), nil)
 		default:
