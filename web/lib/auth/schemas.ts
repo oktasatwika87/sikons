@@ -3,7 +3,7 @@ import { z } from "zod";
 /** Email wajib "@": sesuai validasi backend (strings.Contains). */
 export const loginSchema = z.object({
   email: z.string().min(1, "Email wajib diisi"),
-  password: z.string().min(1, "Password wajib diisi"),
+  password: z.string().min(1, "Kata sandi wajib diisi"),
 });
 
 export type LoginValues = z.infer<typeof loginSchema>;
@@ -21,14 +21,14 @@ export const registerSchema = z
     email: z.string().min(1, "Email wajib diisi"),
     password: z
       .string()
-      .min(8, "Password minimal 8 karakter")
-      .max(72, "Password maksimal 72 karakter"),
-    confirmPassword: z.string().min(1, "Konfirmasi password wajib diisi"),
+      .min(8, "Kata sandi minimal 8 karakter")
+      .max(72, "Kata sandi maksimal 72 karakter"),
+    confirmPassword: z.string().min(1, "Konfirmasi kata sandi wajib diisi"),
     full_name: z.string().min(1, "Nama lengkap wajib diisi").trim(),
     identity_number: z.string().min(1, "Nomor identitas wajib diisi"),
   })
   .refine((data) => data.password === data.confirmPassword, {
-    message: "Password dan konfirmasi tidak cocok",
+    message: "Kata sandi dan konfirmasi tidak cocok",
     path: ["confirmPassword"],
   });
 

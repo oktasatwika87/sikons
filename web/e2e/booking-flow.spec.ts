@@ -68,8 +68,8 @@ test.describe.serial("alur konsultasi E2E", () => {
     await page.getByLabel("Nama lengkap").fill(state.studentFullName);
     await page.getByLabel("Nomor identitas (NIM/NIP)").fill(state.studentNIM);
     await page.getByLabel("Email").fill(state.studentEmail);
-    await page.getByLabel("Password", { exact: true }).fill(password);
-    await page.getByLabel("Konfirmasi password").fill(password);
+    await page.getByLabel("Kata sandi", { exact: true }).fill(password);
+    await page.getByLabel("Konfirmasi kata sandi").fill(password);
     await page.getByRole("button", { name: "Daftar", exact: true }).click();
 
     // Register -> redirect ke /login?registered=1 (TIDAK auto-login).
@@ -78,7 +78,7 @@ test.describe.serial("alur konsultasi E2E", () => {
 
     // 2. Login dengan akun yang baru dibuat.
     await page.getByLabel("Email").fill(state.studentEmail);
-    await page.getByLabel("Password").fill(password);
+    await page.getByLabel("Kata sandi").fill(password);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await page.waitForURL(/\/$/);
 
@@ -205,7 +205,7 @@ test.describe.serial("alur konsultasi E2E", () => {
     // 1. Login sebagai dosen demo.
     await page.goto("/login");
     await page.getByLabel("Email").fill(DOSEN_EMAIL);
-    await page.getByLabel("Password").fill(DOSEN_PASSWORD);
+    await page.getByLabel("Kata sandi").fill(DOSEN_PASSWORD);
     await page.getByRole("button", { name: "Masuk", exact: true }).click();
     await page.waitForURL(/\/dashboard/);
     await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();

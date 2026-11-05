@@ -80,7 +80,7 @@ describe("LoginForm redirect setelah login sukses", () => {
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "mahasiswa@uni.ac.id" },
     });
-    fireEvent.change(screen.getByLabelText("Password"), {
+    fireEvent.change(screen.getByLabelText("Kata sandi"), {
       target: { value: "password123" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
@@ -110,7 +110,7 @@ describe("LoginForm redirect setelah login sukses", () => {
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "mahasiswa@uni.ac.id" },
     });
-    fireEvent.change(screen.getByLabelText("Password"), {
+    fireEvent.change(screen.getByLabelText("Kata sandi"), {
       target: { value: "password123" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Masuk" }));
@@ -142,7 +142,7 @@ describe("LoginForm redirect setelah login sukses", () => {
     fireEvent.change(screen.getByLabelText("Email"), {
       target: { value: "mahasiswa@uni.ac.id" },
     });
-    fireEvent.change(screen.getByLabelText("Password"), {
+    fireEvent.change(screen.getByLabelText("Kata sandi"), {
       target: { value: "password123" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Masuk" }));

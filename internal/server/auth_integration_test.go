@@ -344,6 +344,25 @@ func TestRegister_PasswordTerlaluPendek(t *testing.T) {
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, mau 422", rec.Code)
 	}
+	// Pesan ini tampil apa adanya di form daftar.
+	if pesan := pesanError(t, rec); pesan != "kata sandi minimal 8 karakter" {
+		t.Errorf("message = %q, mau %q", pesan, "kata sandi minimal 8 karakter")
+	}
+}
+
+// pesanError mengambil error.message dari body error standar tanpa
+// mengosongkan body, jadi body masih bisa dibaca lagi sesudahnya.
+func pesanError(t *testing.T, rec *httptest.ResponseRecorder) string {
+	t.Helper()
+	var body struct {
+		Error struct {
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("body bukan JSON: %v", err)
+	}
+	return body.Error.Message
 }
 
 // Login yang gagal harus memberi jawaban yang PERSIS SAMA, baik email itu
@@ -377,6 +396,10 @@ func TestLogin_GagalTidakMembocorkanApakahEmailTerdaftar(t *testing.T) {
 	if a.Body.String() != b.Body.String() {
 		t.Errorf("response berbeda: membocorkan email mana yang terdaftar:\n  terdaftar: %s\n  tidak ada: %s",
 			a.Body.String(), b.Body.String())
+	}
+	// Pesan ini tampil apa adanya di form masuk.
+	if pesan := pesanError(t, a); pesan != "Email atau kata sandi salah" {
+		t.Errorf("message = %q, mau %q", pesan, "Email atau kata sandi salah")
 	}
 }
 

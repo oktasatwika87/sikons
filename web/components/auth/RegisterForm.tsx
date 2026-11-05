@@ -134,7 +134,7 @@ export function RegisterForm() {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">Kata sandi</Label>
             <Input
               id="password"
               type="password"
@@ -150,7 +150,7 @@ export function RegisterForm() {
           </div>
 
           <div className="grid gap-2">
-            <Label htmlFor="confirmPassword">Konfirmasi password</Label>
+            <Label htmlFor="confirmPassword">Konfirmasi kata sandi</Label>
             <Input
               id="confirmPassword"
               type="password"

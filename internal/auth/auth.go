@@ -17,10 +17,10 @@ const (
 
 var (
 	ErrEmailTaken          = errors.New("email sudah terdaftar")
-	ErrInvalidCredentials  = errors.New("email atau password salah")
+	ErrInvalidCredentials  = errors.New("email atau kata sandi salah")
 	ErrAccountInactive     = errors.New("akun dinonaktifkan")
-	ErrPasswordTooShort    = errors.New("password minimal 8 karakter")
-	ErrPasswordTooLong     = errors.New("password maksimal 72 karakter")
+	ErrPasswordTooShort    = errors.New("kata sandi minimal 8 karakter")
+	ErrPasswordTooLong     = errors.New("kata sandi maksimal 72 karakter")
 	ErrTokenInvalid        = errors.New("token tidak valid")
 	ErrTokenExpired        = errors.New("token kedaluwarsa")
 	ErrSecretTooShort      = errors.New("JWT_SECRET minimal 32 karakter")

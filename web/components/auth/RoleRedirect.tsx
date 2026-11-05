@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 
 /**
  * Redirect ke halaman sesuai role untuk user yang sudah login.
@@ -56,12 +56,15 @@ export function LandingPage() {
           Masuk atau daftar untuk memulai reservasi.
         </p>
         <div className="mt-6 flex justify-center gap-3">
-          <Button variant="outline" size="sm" render={<Link href="/login" />}>
+          <Link
+            href="/login"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
             Masuk
-          </Button>
-          <Button size="sm" render={<Link href="/register" />}>
+          </Link>
+          <Link href="/register" className={buttonVariants({ size: "sm" })}>
             Daftar
-          </Button>
+          </Link>
         </div>
       </div>
     </div>

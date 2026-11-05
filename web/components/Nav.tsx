@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/lib/auth/AuthContext";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 export function Nav() {
   const { auth, logout } = useAuth();
@@ -63,12 +63,18 @@ export function Nav() {
             </>
           ) : (
             <>
-              <Button variant="ghost" size="sm" render={<Link href="/login" />}>
+              <Link
+                href="/login"
+                className={buttonVariants({ variant: "ghost", size: "sm" })}
+              >
                 Masuk
-              </Button>
-              <Button variant="outline" size="sm" render={<Link href="/register" />}>
+              </Link>
+              <Link
+                href="/register"
+                className={buttonVariants({ variant: "outline", size: "sm" })}
+              >
                 Daftar
-              </Button>
+              </Link>
             </>
           )}
         </div>

@@ -123,10 +123,10 @@ func (s *Server) handleLogin(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, auth.ErrInvalidCredentials):
 			// 401 dengan pesan yang sengaja kabur. Membedakan "email tidak
-			// terdaftar" dan "password salah" akan mengubah halaman login jadi
+			// terdaftar" dan "kata sandi salah" akan mengubah halaman login jadi
 			// alat untuk mendata siapa saja yang punya akun.
 			httpx.Error(w, http.StatusUnauthorized, "INVALID_CREDENTIALS",
-				"Email atau password salah", nil)
+				"Email atau kata sandi salah", nil)
 		case errors.Is(err, auth.ErrAccountInactive):
 			httpx.Error(w, http.StatusForbidden, "ACCOUNT_INACTIVE",
 				"Akun ini dinonaktifkan", nil)

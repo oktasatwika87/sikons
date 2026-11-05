@@ -16,7 +16,7 @@ describe("loginSchema", () => {
   it("invalid: password kosong", () => {
     const result = loginSchema.safeParse({ email: "test@example.com", password: "" });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe("Password wajib diisi");
+    expect(result.error?.issues[0].message).toBe("Kata sandi wajib diisi");
   });
 });
 
@@ -41,7 +41,7 @@ describe("registerSchema", () => {
       identity_number: "123",
     });
     expect(result.success).toBe(false);
-    expect(result.error?.issues[0].message).toBe("Password minimal 8 karakter");
+    expect(result.error?.issues[0].message).toBe("Kata sandi minimal 8 karakter");
   });
 
   it("invalid: confirmPassword tidak cocok", () => {
@@ -56,7 +56,7 @@ describe("registerSchema", () => {
     const msg = result.error?.issues.find((i) =>
       i.path.includes("confirmPassword")
     );
-    expect(msg?.message).toBe("Password dan konfirmasi tidak cocok");
+    expect(msg?.message).toBe("Kata sandi dan konfirmasi tidak cocok");
   });
 
   it("invalid: full_name kosong", () => {
