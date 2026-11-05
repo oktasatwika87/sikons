@@ -77,8 +77,7 @@ func (s *Server) handleCreateBooking(w http.ResponseWriter, r *http.Request) {
 	// Pastikan student_id tidak masuk dari body.
 	var req createBookingRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
-		httpx.Error(w, http.StatusBadRequest, httpx.CodeValidation,
-			"Body request tidak valid: "+err.Error(), nil)
+		s.tolakBodyTidakValid(w, r, err)
 		return
 	}
 
@@ -364,8 +363,7 @@ func (s *Server) handleCancelBooking(w http.ResponseWriter, r *http.Request) {
 	var req cancelBookingRequest
 	if r.ContentLength > 0 {
 		if err := httpx.DecodeJSON(w, r, &req); err != nil {
-			httpx.Error(w, http.StatusBadRequest, httpx.CodeValidation,
-				"Body request tidak valid: "+err.Error(), nil)
+			s.tolakBodyTidakValid(w, r, err)
 			return
 		}
 		// Validasi panjang reason.
@@ -422,8 +420,7 @@ func (s *Server) handleCompleteBooking(w http.ResponseWriter, r *http.Request) {
 	var req completeBookingRequest
 	if r.ContentLength > 0 {
 		if err := httpx.DecodeJSON(w, r, &req); err != nil {
-			httpx.Error(w, http.StatusBadRequest, httpx.CodeValidation,
-				"Body request tidak valid: "+err.Error(), nil)
+			s.tolakBodyTidakValid(w, r, err)
 			return
 		}
 		// Validasi panjang note.

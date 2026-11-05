@@ -63,8 +63,7 @@ func (s *Server) handleCreateAvailabilityRule(w http.ResponseWriter, r *http.Req
 
 	var req createRuleRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
-		httpx.Error(w, http.StatusBadRequest, httpx.CodeValidation,
-			"Body request tidak valid: "+err.Error(), nil)
+		s.tolakBodyTidakValid(w, r, err)
 		return
 	}
 
@@ -254,8 +253,7 @@ func (s *Server) handleCreateAvailabilityException(w http.ResponseWriter, r *htt
 
 	var req createExceptionRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
-		httpx.Error(w, http.StatusBadRequest, httpx.CodeValidation,
-			"Body request tidak valid: "+err.Error(), nil)
+		s.tolakBodyTidakValid(w, r, err)
 		return
 	}
 

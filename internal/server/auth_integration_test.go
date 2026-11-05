@@ -362,9 +362,10 @@ func TestRegister_PasswordTerlaluPendek(t *testing.T) {
 	if rec.Code != http.StatusUnprocessableEntity {
 		t.Fatalf("status = %d, mau 422", rec.Code)
 	}
-	// Pesan ini tampil apa adanya di form daftar.
-	if pesan := pesanError(t, rec); pesan != "kata sandi minimal 8 karakter" {
-		t.Errorf("message = %q, mau %q", pesan, "kata sandi minimal 8 karakter")
+	// Pesan validasi yang sengaja disusun untuk pengguna tidak ikut diganti
+	// pesan umum: pengguna harus tahu kenapa kata sandinya ditolak.
+	if pesanError(t, rec) != auth.ErrPasswordTooShort.Error() {
+		t.Errorf("message = %q, mau %q", pesanError(t, rec), auth.ErrPasswordTooShort.Error())
 	}
 }
 
