@@ -1403,12 +1403,17 @@ func TestLogout_DanLangsungRefresh_401DenganWaktuAsli(t *testing.T) {
 
 	// Logout dengan tokenAwal. Sekarang tokenAwal.revoked_at = now() (waktu
 	// sebenarnya) dan replaced_by = NULL.
-	waktuSebelumLogout := time.Now()
+	//
+	// Batas waktunya dibaca dari jam Postgres, sumber yang sama dengan now()
+	// yang mengisi revoked_at. Jam Go bisa beda beberapa detik dari jam
+	// database (misalnya Postgres di VM Docker), dan membandingkan keduanya
+	// butuh toleransi yang tetap bisa kelewatan.
+	waktuSebelumLogout := jamDatabase(t, pool)
 	rec = kirimDenganCookie(t, h, http.MethodPost, "/api/v1/auth/logout", nil, "", []*http.Cookie{tokenAwal})
 	if rec.Code != http.StatusNoContent {
 		t.Fatalf("logout: status = %d, mau 204", rec.Code)
 	}
-	waktuSetelahLogout := time.Now()
+	waktuSetelahLogout := jamDatabase(t, pool)
 
 	// Refresh tokenAwal di bawah 30 detik grace. Cabang a (keluarga
 	// sudah tidak punya token aktif: logout mencabut seluruhnya) ->
@@ -1422,10 +1427,11 @@ func TestLogout_DanLangsungRefresh_401DenganWaktuAsli(t *testing.T) {
 		t.Errorf("code = %s, mau REFRESH_TOKEN_INVALID", kodeError(t, rec))
 	}
 
-	// Cek waktu revoked_at TIDAK dimanipulasi. revoked_at harus di
-	// antara waktuSebelumLogout dan waktuSetelahLogout (kisaran beberapa
-	// detik). Kalau logout masih backdate 1 jam, revoked_at akan
-	// sebelum waktuSebelumLogout dan test gagal.
+	// Cek waktu revoked_at TIDAK dimanipulasi. Logout mengisi revoked_at
+	// seluruh keluarga dengan now() transaksinya, jadi semuanya harus di
+	// antara waktuSebelumLogout dan waktuSetelahLogout. Kalau logout masih
+	// backdate 1 jam, revoked_at akan sebelum waktuSebelumLogout dan test
+	// gagal.
 	var familyID string
 	err := pool.QueryRow(context.Background(), `
 		SELECT family_id FROM refresh_tokens
@@ -1443,19 +1449,38 @@ func TestLogout_DanLangsungRefresh_401DenganWaktuAsli(t *testing.T) {
 		t.Fatalf("query revoked_at: %v", err)
 	}
 	defer rows.Close()
+	jumlah := 0
 	for rows.Next() {
 		var ra time.Time
 		if err := rows.Scan(&ra); err != nil {
 			t.Fatalf("scan: %v", err)
 		}
-		// Selisih harus kecil: beberapa detik, bukan jam.
-		if ra.Before(waktuSebelumLogout.Add(-2 * time.Second)) {
-			t.Errorf("revoked_at = %v, lebih lama dari logout: backdate tidak seharusnya dipakai", ra)
+		jumlah++
+		if ra.Before(waktuSebelumLogout) {
+			t.Errorf("revoked_at = %v, sebelum logout dimulai (%v): backdate tidak seharusnya dipakai",
+				ra, waktuSebelumLogout)
 		}
-		if ra.After(waktuSetelahLogout.Add(2 * time.Second)) {
-			t.Errorf("revoked_at = %v, lebih baru dari logout", ra)
+		if ra.After(waktuSetelahLogout) {
+			t.Errorf("revoked_at = %v, sesudah logout selesai (%v)", ra, waktuSetelahLogout)
 		}
 	}
+	if err := rows.Err(); err != nil {
+		t.Fatalf("iterasi revoked_at: %v", err)
+	}
+	if jumlah == 0 {
+		t.Fatal("tidak ada token yang dicabut, pemeriksaan waktu tidak berjalan")
+	}
+}
+
+// jamDatabase membaca jam server Postgres saat ini. clock_timestamp() dan
+// now() memakai jam yang sama; bedanya now() dibekukan di awal transaksi.
+func jamDatabase(t *testing.T, pool *pgxpool.Pool) time.Time {
+	t.Helper()
+	var jam time.Time
+	if err := pool.QueryRow(context.Background(), `SELECT clock_timestamp()`).Scan(&jam); err != nil {
+		t.Fatalf("membaca jam database: %v", err)
+	}
+	return jam
 }
 
 // TestLogout_DanRefresh_NoLogReuse memverifikasi bahwa refresh

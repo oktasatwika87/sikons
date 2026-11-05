@@ -119,6 +119,25 @@ func (h *lecturerTestHelper) buatSlot(dosenID string, mulaiDalam time.Duration) 
 	return id
 }
 
+// buatSlotPada membuat slot 30 menit yang mulai tepat di `mulai`. Waktunya
+// dihitung di Go, bukan dari now() Postgres, jadi test yang juga menghitung
+// rentang query dari waktu yang sama tidak terpengaruh beda jam antara
+// mesin test dan server database.
+func (h *lecturerTestHelper) buatSlotPada(dosenID string, mulai time.Time) string {
+	h.t.Helper()
+	var id string
+	err := poolUji.QueryRow(context.Background(), `
+		INSERT INTO slots (lecturer_id, start_at, end_at)
+		VALUES ($1::uuid, $2, $2::timestamptz + interval '30 minutes')
+		RETURNING id::text`,
+		dosenID, mulai,
+	).Scan(&id)
+	if err != nil {
+		h.t.Fatalf("membuat slot: %v", err)
+	}
+	return id
+}
+
 // ---------------------------------------------------------------- test list lecturers
 
 func TestListLecturers_TanpaFilter(t *testing.T) {
@@ -489,14 +508,23 @@ func TestGetLecturerSlots_TanpaParam(t *testing.T) {
 func TestGetLecturerSlots_DenganRentang(t *testing.T) {
 	h := buatServerUjiLecturer(t)
 	dsnID := h.buatDosen("TI")
-	_ = h.buatSlot(dsnID, 1*24*time.Hour)
-	_ = h.buatSlot(dsnID, 3*24*time.Hour)
-	_ = h.buatSlot(dsnID, 10*24*time.Hour) // di luar rentang
 
-	from := time.Now().UTC().Add(24 * time.Hour).Format(time.RFC3339)
-	to := time.Now().UTC().Add(5 * 24 * time.Hour).Format(time.RFC3339)
+	// Slot dan rentang query dihitung dari SATU titik acuan. Dulu slot dibuat
+	// dari now() Postgres sedangkan rentang dari time.Now() Go yang dibaca
+	// belakangan, padahal slot pertama tepat di batas from. Beda jam dua mesin
+	// itu, atau pergantian detik di antara dua bacaan (from dipotong ke detik
+	// oleh RFC3339), kadang mendorong slot itu keluar rentang.
+	// Dipotong ke detik supaya from yang dikirim sama persis dengan start_at.
+	acuan := time.Now().UTC().Truncate(time.Second)
+	from := acuan.Add(1 * 24 * time.Hour)
+	to := acuan.Add(5 * 24 * time.Hour)
 
-	req := httptest.NewRequest("GET", "/api/v1/lecturers/"+dsnID+"/slots?from="+from+"&to="+to, nil)
+	_ = h.buatSlotPada(dsnID, from)                       // tepat di batas from, ikut
+	_ = h.buatSlotPada(dsnID, acuan.Add(3*24*time.Hour))  // di tengah rentang
+	_ = h.buatSlotPada(dsnID, acuan.Add(10*24*time.Hour)) // di luar rentang
+
+	req := httptest.NewRequest("GET", "/api/v1/lecturers/"+dsnID+"/slots?from="+
+		from.Format(time.RFC3339)+"&to="+to.Format(time.RFC3339), nil)
 	w := httptest.NewRecorder()
 	h.router.ServeHTTP(w, req)
 
