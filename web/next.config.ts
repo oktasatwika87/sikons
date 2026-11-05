@@ -32,6 +32,17 @@ const nextConfig: NextConfig = {
   // tidak ikut ter-commit tanpa sengaja di mesin lain.
   agentRules: false,
 
+  // Build menghasilkan .next/standalone: server.js ditambah modul yang
+  // dipakai saat runtime. web/Dockerfile menyalin folder itu saja ke image
+  // akhir, jadi image tidak membawa node_modules lengkap.
+  //
+  // Sengaja tanpa syarat (bukan hanya saat build Docker), supaya
+  // `npm run build` di CI menguji build yang sama dengan yang masuk image.
+  // `next start` (dipakai `make e2e` dan Playwright) tetap melayani
+  // halaman dari .next seperti biasa, hanya mencetak peringatan bahwa mode
+  // standalone sebaiknya dijalankan lewat server.js.
+  output: "standalone",
+
   async headers() {
     return [
       {

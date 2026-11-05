@@ -1,0 +1,20 @@
+# Konteks build image backend (Dockerfile di root). Ditulis sebagai daftar
+# izin: semua diabaikan, lalu hanya yang dibutuhkan build Go dibuka lagi.
+# Dengan begitu file baru di root (.env, .env.prod, dump database, folder
+# web/ beserta node_modules dan .next) otomatis tidak ikut terkirim ke
+# Docker, tanpa perlu ingat menambah baris di sini.
+*
+!go.mod
+!go.sum
+!cmd/
+!internal/
+
+# Jaga-jaga kalau ada file rahasia atau sisa lokal yang terselip di dalam
+# folder yang dibuka di atas.
+**/.env
+**/.env.*
+**/*.pem
+**/*.test
+**/*.out
+**/coverage.html
+**/.DS_Store

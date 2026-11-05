@@ -1,0 +1,36 @@
+# Konteks build image web (web/Dockerfile). node_modules dan .next WAJIB
+# diabaikan: image memasang dependensinya sendiri dengan npm ci (biner
+# native untuk Linux musl, bukan milik laptop), dan hasil build lokal bisa
+# berisi NEXT_PUBLIC_API_URL yang berbeda.
+node_modules
+.next
+out
+build
+coverage
+*.tsbuildinfo
+next-env.d.ts
+
+# Rahasia dan file lokal.
+.env
+.env.*
+*.pem
+.DS_Store
+.vscode
+.idea
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# Test dan laporan test tidak dibutuhkan untuk build produksi.
+e2e
+playwright-report
+test-results
+blob-report
+**/__tests__
+**/*.test.ts
+**/*.test.tsx
+
+# Berkas Docker itu sendiri.
+Dockerfile
+.dockerignore
