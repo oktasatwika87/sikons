@@ -107,7 +107,7 @@ export function LecturerList() {
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold">Cari Dosen</h1>
+        <h1 className="text-2xl/[30px] font-extrabold md:text-3xl/9">Cari Dosen</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Pilih dosen untuk melihat jadwal konsultasi yang tersedia.
         </p>
@@ -115,7 +115,7 @@ export function LecturerList() {
 
       <Card className="mb-6">
         <CardHeader>
-          <CardTitle className="text-base">Filter</CardTitle>
+          <CardTitle>Filter</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid gap-4 md:grid-cols-2">
@@ -137,7 +137,7 @@ export function LecturerList() {
                 value={department}
                 onChange={(e) => handleDepartmentChange(e.target.value)}
                 disabled={query.isFetching}
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-sm shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-base shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <option value="">Semua jurusan</option>
                 {DEPARTMENTS.map((d) => (
@@ -169,7 +169,7 @@ export function LecturerList() {
                 className="block rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/50"
               >
                 <div className="flex flex-col gap-1">
-                  <h2 className="font-medium">{lecturer.full_name}</h2>
+                  <h2 className="text-xl font-bold">{lecturer.full_name}</h2>
                   <p className="text-sm text-muted-foreground">
                     {lecturer.department}
                     {lecturer.room ? ` · ${lecturer.room}` : ""}

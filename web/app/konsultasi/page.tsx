@@ -77,7 +77,7 @@ function KonsultasiContent() {
 
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-semibold">Riwayat Konsultasi</h1>
+      <h1 className="mb-6 text-2xl/[30px] font-extrabold md:text-3xl/9">Riwayat Konsultasi</h1>
 
       {/* Filter tabs */}
       <div className="mb-6 flex flex-wrap gap-2">
@@ -223,11 +223,11 @@ function KonsultasiCard({ booking, isStudent, onCancel }: KonsultasiCardProps) {
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <CardTitle className="text-base truncate">{booking.topic}</CardTitle>
+            <CardTitle className="truncate">{booking.topic}</CardTitle>
             <p className="mt-1 text-sm text-muted-foreground">
               {counterpartyName}
               {counterpartySub && (
-                <span className="text-muted-foreground/70"> · {counterpartySub}</span>
+                <span className="text-muted-foreground/70 tabular-nums"> · {counterpartySub}</span>
               )}
             </p>
           </div>
@@ -239,7 +239,7 @@ function KonsultasiCard({ booking, isStudent, onCancel }: KonsultasiCardProps) {
         </div>
       </CardHeader>
       <CardContent>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground tabular-nums">
           {formatJakartaLongDate(booking.slot.start_at)} ·{" "}
           {formatTimeRange(booking.slot.start_at, booking.slot.end_at)}
         </p>
@@ -312,10 +312,10 @@ function KonsultasiRow({ booking, isStudent, onCancel }: KonsultasiRowProps) {
       <td className="py-3 pr-4">
         <div>{counterpartyName}</div>
         {counterpartySub && (
-          <div className="text-xs text-muted-foreground">{counterpartySub}</div>
+          <div className="text-xs text-muted-foreground tabular-nums">{counterpartySub}</div>
         )}
       </td>
-      <td className="py-3 pr-4 whitespace-nowrap">
+      <td className="py-3 pr-4 whitespace-nowrap tabular-nums">
         <div>{formatJakartaLongDate(booking.slot.start_at)}</div>
         <div className="text-xs text-muted-foreground">
           {formatTimeRange(booking.slot.start_at, booking.slot.end_at)}

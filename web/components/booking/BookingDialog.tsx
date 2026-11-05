@@ -102,7 +102,7 @@ export function BookingDialog({
         <form onSubmit={handleSubmit}>
           <DialogHeader>
             <DialogTitle>Pesan Konsultasi</DialogTitle>
-            <DialogDescription>
+            <DialogDescription className="tabular-nums">
               {slot && (
                 <>
                   {formatJakartaLongDate(slot.start_at)} ·{" "}
@@ -171,7 +171,7 @@ export function BookingDialog({
                 placeholder="Opsional: jelaskan secara singkat apa yang ingin dibahas"
                 maxLength={2000}
                 rows={3}
-                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex min-h-[80px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
                 disabled={isPending}
               />
               <p className="text-xs text-muted-foreground">

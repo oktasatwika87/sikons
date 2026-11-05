@@ -83,7 +83,7 @@ export function RuleList({ onSummary }: RuleListProps) {
       <div className="space-y-6">
         {sortedDays.map((day) => (
           <div key={day}>
-            <h3 className="mb-2 text-sm font-medium text-muted-foreground">
+            <h3 className="mb-2 text-base font-bold text-muted-foreground">
               {DAY_NAMES[day]}
             </h3>
             <div className="space-y-2">
@@ -97,13 +97,13 @@ export function RuleList({ onSummary }: RuleListProps) {
                   }`}
                 >
                   <div className="flex-1">
-                    <p className="font-medium">
+                    <p className="font-medium tabular-nums">
                       {formatWallClockTimeRange(rule.start_time, rule.end_time)}{" "}
                       <span className="text-sm font-normal text-muted-foreground">
                         ({rule.slot_duration_min} menit/slot)
                       </span>
                     </p>
-                    <p className="mt-0.5 text-sm text-muted-foreground">
+                    <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
                       {formatEffectiveDate(rule.effective_from, rule.effective_to)}
                     </p>
                     {!rule.is_active && (

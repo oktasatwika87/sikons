@@ -166,7 +166,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
       <header className="mb-6">
         {lecturer ? (
           <>
-            <h1 className="text-2xl font-semibold">{lecturer.full_name}</h1>
+            <h1 className="text-2xl/[30px] font-extrabold md:text-3xl/9">{lecturer.full_name}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {lecturer.department}
               {lecturer.room ? ` · ${lecturer.room}` : ""}
@@ -186,7 +186,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
       <Card>
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-base">
+            <CardTitle className="tabular-nums">
               {formatWeekRangeLabel(weekAnchor)}
             </CardTitle>
             <div className="flex gap-2">
@@ -240,7 +240,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
                         <p className="text-xs font-medium text-muted-foreground">
                           {day.label}
                         </p>
-                        <p className="text-sm font-medium">
+                        <p className="text-sm font-medium tabular-nums">
                           {formatJakartaShortDate(day.date)}
                         </p>
                       </div>
@@ -264,7 +264,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
                                     : "Klik untuk memesan"
                                 }
                                 className={
-                                  "rounded-md border px-2 py-1.5 text-left text-xs transition-colors " +
+                                  "rounded-md border px-2 py-1.5 text-left text-jam tabular-nums transition-colors " +
                                   (isBooked
                                     ? "cursor-not-allowed border-border bg-muted text-muted-foreground line-through"
                                     : "border-border bg-card hover:border-primary/40 hover:bg-primary/5 cursor-pointer")
@@ -295,7 +295,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
                           <p className="text-xs font-medium text-muted-foreground">
                             {day.label}
                           </p>
-                          <p className="text-sm font-medium">
+                          <p className="text-sm font-medium tabular-nums">
                             {formatJakartaShortDate(day.date)}
                           </p>
                         </div>
@@ -320,7 +320,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
                                 disabled={isBooked}
                                 onClick={() => handleSlotClick(slot)}
                                 className={
-                                  "rounded-md border px-3 py-2 text-xs transition-colors min-h-[44px] " +
+                                  "rounded-md border px-3 py-2 text-jam tabular-nums transition-colors min-h-[44px] " +
                                   (isBooked
                                     ? "cursor-not-allowed border-border bg-muted text-muted-foreground line-through"
                                     : "border-border bg-card hover:border-primary/40 hover:bg-primary/5 cursor-pointer")

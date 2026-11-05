@@ -80,7 +80,7 @@ export function RegisterForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-xl">Daftar</CardTitle>
+        <CardTitle>Daftar</CardTitle>
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="grid gap-4">
@@ -106,6 +106,7 @@ export function RegisterForm() {
               id="identity_number"
               type="text"
               autoComplete="off"
+              className="tabular-nums"
               value={identityNumber}
               onChange={(e) => setIdentityNumber(e.target.value)}
               error={!!errors.identity_number}

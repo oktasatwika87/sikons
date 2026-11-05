@@ -46,7 +46,7 @@ function AkunContent() {
 
   return (
     <div className="container mx-auto max-w-lg px-4 py-8">
-      <h1 className="mb-6 text-2xl font-semibold">Akun Saya</h1>
+      <h1 className="mb-6 text-2xl/[30px] font-extrabold md:text-3xl/9">Akun Saya</h1>
       <Card>
         <CardHeader>
           <CardTitle>Data Akun</CardTitle>
@@ -60,7 +60,7 @@ function AkunContent() {
             <span>{user.email}</span>
 
             <span className="text-muted-foreground">Nomor identitas</span>
-            <span>{user.identity_number ?? "-"}</span>
+            <span className="tabular-nums">{user.identity_number ?? "-"}</span>
 
             <span className="text-muted-foreground">Peran</span>
             <span>{roleLabel[user.role] ?? user.role}</span>
@@ -69,7 +69,7 @@ function AkunContent() {
             <span>{user.is_active ? "Aktif" : "Dinonaktifkan"}</span>
 
             <span className="text-muted-foreground">Bergabung</span>
-            <span>{formatJakartaLongDate(user.created_at)}</span>
+            <span className="tabular-nums">{formatJakartaLongDate(user.created_at)}</span>
           </div>
         </CardContent>
       </Card>

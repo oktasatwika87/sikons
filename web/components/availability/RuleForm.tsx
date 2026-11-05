@@ -101,7 +101,7 @@ export function RuleForm({ onSuccess, onCancel }: RuleFormProps) {
           id="day_of_week"
           value={form.day_of_week}
           onChange={(e) => handleChange("day_of_week", parseInt(e.target.value))}
-          className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2.5 text-sm min-h-[44px]"
+          className="mt-1 w-full rounded-md border border-input bg-background px-3 py-2.5 text-base min-h-[44px]"
         >
           {DAY_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -160,7 +160,7 @@ export function RuleForm({ onSuccess, onCancel }: RuleFormProps) {
 
       {/* Preview slot count */}
       {parsed.success && slotCount > 0 && (
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm text-muted-foreground tabular-nums">
           {formatWallClockTimeRange(form.start_time, form.end_time)}, sesi {form.slot_duration_min} menit {"->"}{" "}
           <strong>{slotCount} slot</strong> per{" "}
           {DAY_OPTIONS.find((d) => d.value === form.day_of_week)?.label}

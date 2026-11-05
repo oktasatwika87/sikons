@@ -62,7 +62,7 @@ export function LoginForm() {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-xl">Masuk</CardTitle>
+        <CardTitle>Masuk</CardTitle>
       </CardHeader>
       <CardContent>
         {registered && (

@@ -60,10 +60,10 @@ export function ExceptionList({ from, to, onSummary }: ExceptionListProps) {
             className="flex items-start justify-between gap-4 rounded-lg border border-border px-4 py-3"
           >
             <div className="flex-1">
-              <p className="font-medium">{formatJakartaLongDate(exc.exception_date)}</p>
+              <p className="font-medium tabular-nums">{formatJakartaLongDate(exc.exception_date)}</p>
               <p className="mt-0.5 text-sm text-muted-foreground">{exc.reason}</p>
               {!exc.is_full_day && exc.start_time && exc.end_time && (
-                <p className="mt-1 text-sm text-muted-foreground">
+                <p className="mt-1 text-sm text-muted-foreground tabular-nums">
                   {formatWallClockTimeRange(exc.start_time, exc.end_time)}
                 </p>
               )}

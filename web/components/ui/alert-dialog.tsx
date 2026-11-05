@@ -42,7 +42,7 @@ export function AlertDialog({
           <div className="flex-1">
             <DialogTitle>{title}</DialogTitle>
             {description && (
-              <DialogDescription className="mt-2">
+              <DialogDescription className="mt-2 tabular-nums">
                 {description}
               </DialogDescription>
             )}

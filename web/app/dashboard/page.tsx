@@ -124,7 +124,7 @@ function DashboardContent() {
   if (bookingsQuery.isLoading) {
     return (
       <div className="container mx-auto max-w-4xl px-4 py-8">
-        <h1 className="mb-6 text-2xl font-semibold">Dashboard</h1>
+        <h1 className="mb-6 text-2xl/[30px] font-extrabold md:text-3xl/9">Dashboard</h1>
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
             <div key={i} className="h-24 animate-pulse rounded-lg bg-muted" />
@@ -138,7 +138,7 @@ function DashboardContent() {
   if (bookingsQuery.isError) {
     return (
       <div className="container mx-auto max-w-4xl px-4 py-8">
-        <h1 className="mb-6 text-2xl font-semibold">Dashboard</h1>
+        <h1 className="mb-6 text-2xl/[30px] font-extrabold md:text-3xl/9">Dashboard</h1>
         <div className="rounded-lg border border-destructive bg-destructive-muted px-4 py-6 text-center text-sm text-destructive">
           Gagal memuat daftar booking.
         </div>
@@ -151,7 +151,7 @@ function DashboardContent() {
 
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-semibold">Dashboard</h1>
+      <h1 className="mb-6 text-2xl/[30px] font-extrabold md:text-3xl/9">Dashboard</h1>
 
       {/* Empty state */}
       {hasNoBookings && (
@@ -167,7 +167,7 @@ function DashboardContent() {
       {/* Needs Follow Up */}
       {needsFollowUp.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-lg font-medium text-destructive">
+          <h2 className="mb-3 text-xl font-bold text-destructive">
             Perlu Ditindaklanjuti ({needsFollowUp.length})
           </h2>
           <div className="space-y-3">
@@ -186,7 +186,7 @@ function DashboardContent() {
       {/* Hari Ini */}
       {today.length > 0 && (
         <section className="mb-8">
-          <h2 className="mb-3 text-lg font-medium">
+          <h2 className="mb-3 text-xl font-bold">
             Hari Ini ({today.length} sesi)
           </h2>
           <div className="space-y-3">
@@ -205,13 +205,13 @@ function DashboardContent() {
       {/* Mendatang */}
       {upcoming.size > 0 && (
         <section>
-          <h2 className="mb-3 text-lg font-medium text-muted-foreground">
+          <h2 className="mb-3 text-xl font-bold text-muted-foreground">
             Mendatang
           </h2>
           <div className="space-y-6">
             {[...upcoming.entries()].map(([dateKey, bookings]: [string, BookingResponse[]]) => (
               <div key={dateKey}>
-                <h3 className="mb-2 text-sm font-medium text-muted-foreground">
+                <h3 className="mb-2 text-base font-bold text-muted-foreground tabular-nums">
                   {formatJakartaLongDate(dateKey)}
                 </h3>
                 <div className="space-y-3">
@@ -290,8 +290,8 @@ function BookingCard({ booking, onComplete, onNoShow, upcoming = false }: Bookin
       <CardHeader className="pb-2">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <CardTitle className="text-base">{booking.topic}</CardTitle>
-            <p className="mt-1 text-sm text-muted-foreground">
+            <CardTitle>{booking.topic}</CardTitle>
+            <p className="mt-1 text-sm text-muted-foreground tabular-nums">
               {formatJakartaLongDate(booking.slot.start_at)} ·{" "}
               {formatTimeRange(booking.slot.start_at, booking.slot.end_at)}
             </p>
@@ -380,7 +380,7 @@ function CompleteDialog({
           </label>
           <textarea
             id="lecturer-note"
-            className="min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-[120px] w-full rounded-md border border-input bg-background px-3 py-2 text-base ring-offset-background placeholder:text-faint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
             placeholder="Catatan tentang sesi ini..."
             value={note}
             onChange={(e) => onNoteChange(e.target.value)}

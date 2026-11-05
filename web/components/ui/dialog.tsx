@@ -1,6 +1,6 @@
 "use client";
 
-import { cn } from "cn";
+import { cn } from "@/lib/utils";
 import { X } from "lucide-react";
 
 function Dialog({
@@ -75,7 +75,7 @@ const DialogTitle = ({
   children,
   ...props
 }: React.ComponentProps<"h2">) => (
-  <h2 className={cn("text-lg font-semibold", className)} {...props}>
+  <h2 className={cn("text-xl font-bold", className)} {...props}>
     {children}
   </h2>
 );

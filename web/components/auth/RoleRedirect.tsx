@@ -48,7 +48,7 @@ export function LandingPage() {
   return (
     <div className="flex flex-1 items-center justify-center px-4">
       <div className="text-center">
-        <h1 className="text-3xl font-bold tracking-tight">SIKONS</h1>
+        <h1 className="text-2xl/[30px] font-extrabold md:text-3xl/9">SIKONS</h1>
         <p className="mt-2 text-muted-foreground">
           Sistem Reservasi Konsultasi Dosen
         </p>

@@ -37,7 +37,7 @@ function KetersediaanContent() {
   return (
     <div className="container mx-auto max-w-4xl px-4 py-8">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Ketersediaan Jadwal</h1>
+        <h1 className="text-2xl/[30px] font-extrabold md:text-3xl/9">Ketersediaan Jadwal</h1>
       </div>
 
       {/* Summary panel */}
@@ -50,7 +50,7 @@ function KetersediaanContent() {
       {/* Jadwal rutin */}
       <section className="mb-8">
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-medium">Jadwal Rutin</h2>
+          <h2 className="text-xl font-bold">Jadwal Rutin</h2>
           <Button
             onClick={() => setShowRuleForm(true)}
             type="button"
@@ -64,7 +64,7 @@ function KetersediaanContent() {
           <CardContent className="pt-4">
             {showRuleForm ? (
               <div className="mb-4 rounded-lg border border-dashed border-border p-4">
-                <h3 className="mb-4 text-sm font-medium">Aturan Baru</h3>
+                <h3 className="mb-4 text-base font-bold">Aturan Baru</h3>
                 <RuleForm
                   onSuccess={handleSummary}
                   onCancel={() => setShowRuleForm(false)}
@@ -80,7 +80,7 @@ function KetersediaanContent() {
       {/* Pengecualian */}
       <section>
         <div className="mb-4 flex items-center justify-between">
-          <h2 className="text-lg font-medium">Pengecualian</h2>
+          <h2 className="text-xl font-bold">Pengecualian</h2>
           <Button
             onClick={() => setShowExceptionForm(true)}
             type="button"
@@ -94,7 +94,7 @@ function KetersediaanContent() {
           <CardContent className="pt-4">
             {showExceptionForm ? (
               <div className="mb-4 rounded-lg border border-dashed border-border p-4">
-                <h3 className="mb-4 text-sm font-medium">Pengecualian Baru</h3>
+                <h3 className="mb-4 text-base font-bold">Pengecualian Baru</h3>
                 <ExceptionForm
                   onSuccess={handleSummary}
                   onCancel={() => setShowExceptionForm(false)}
