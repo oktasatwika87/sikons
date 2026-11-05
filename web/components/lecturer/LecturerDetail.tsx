@@ -252,6 +252,14 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
                         ) : (
                           slots.map((slot) => {
                             const isBooked = slot.status === "booked";
+                            // Jam harus satu baris. Grid 7 kolom membuat tombol
+                            // cuma ~70px di lebar 768 dan ~106px mulai 1024,
+                            // padahal "09:00 - 09:30" pada 15px butuh ~96px.
+                            // Karena itu padding horizontalnya tipis dan ukuran
+                            // huruf turun di layar yang lebih sempit:
+                            //   768-879px:  10px tanpa padding horizontal
+                            //   880-1023px: 12px (text-xs)
+                            //   1024px ke atas: text-jam (15px)
                             return (
                               <button
                                 key={slot.id}
@@ -264,7 +272,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
                                     : "Klik untuk memesan"
                                 }
                                 className={
-                                  "rounded-md border px-2 py-1.5 text-left text-jam tabular-nums transition-colors " +
+                                  "rounded-md border px-0 py-1.5 text-center text-[0.625rem] font-semibold whitespace-nowrap tabular-nums transition-colors min-[55rem]:px-0.5 min-[55rem]:text-xs lg:text-jam " +
                                   (isBooked
                                     ? "cursor-not-allowed border-border bg-muted text-muted-foreground line-through"
                                     : "border-border bg-card hover:border-primary/40 hover:bg-primary/5 cursor-pointer")
@@ -320,7 +328,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
                                 disabled={isBooked}
                                 onClick={() => handleSlotClick(slot)}
                                 className={
-                                  "rounded-md border px-3 py-2 text-jam tabular-nums transition-colors min-h-[44px] " +
+                                  "rounded-md border px-3 py-2 text-jam whitespace-nowrap tabular-nums transition-colors min-h-[44px] " +
                                   (isBooked
                                     ? "cursor-not-allowed border-border bg-muted text-muted-foreground line-through"
                                     : "border-border bg-card hover:border-primary/40 hover:bg-primary/5 cursor-pointer")
