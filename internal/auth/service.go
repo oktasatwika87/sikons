@@ -275,17 +275,27 @@ func (s *Service) RotateRefreshToken(ctx context.Context, plaintext, userAgent s
 
 	// Sekalian ambil replaced_by di SELECT yang sama: dipakai untuk deteksi
 	// balapan wajar vs pencurian.
+	//
+	// Dua kolom hitungan diambil juga di SELECT ini, dan keduanya dihitung
+	// oleh Postgres: "lewat grace" (selisih antara now() Postgres dan
+	// revoked_at) dan "sudah kedaluwarsa" (expires_at <= now()). Jam aplikasi
+	// tidak dipakai untuk membandingkan dua waktu ini, supaya batas grace 30
+	// detik tidak bergeser kalau jam server dan jam database berbeda.
 	var rowID, familyID, userID string
 	var revokedAt *time.Time
-	var expiresAt time.Time
 	var replacedBy *string
+	var lewatGrace bool
+	var sudahKedaluwarsa bool
 	err = tx.QueryRow(ctx, `
-		SELECT id, family_id, user_id, revoked_at, expires_at, replaced_by
+		SELECT id, family_id, user_id, revoked_at, replaced_by,
+		       revoked_at IS NOT NULL AND now() - revoked_at > make_interval(secs => $2),
+		       expires_at <= now()
 		FROM refresh_tokens
 		WHERE token_hash = $1
 		FOR UPDATE`,
-		hash[:],
-	).Scan(&rowID, &familyID, &userID, &revokedAt, &expiresAt, &replacedBy)
+		hash[:], gracePeriod.Seconds(),
+	).Scan(&rowID, &familyID, &userID, &revokedAt, &replacedBy,
+		&lewatGrace, &sudahKedaluwarsa)
 
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", "", ErrRefreshTokenInvalid
@@ -325,21 +335,24 @@ func (s *Service) RotateRefreshToken(ctx context.Context, plaintext, userAgent s
 			return s.familyRevokeAndCommit(ctx, tx, familyID, userID)
 		}
 
-		selisihGrace := time.Since(*revokedAt)
-
 		// d. Lewat grace -> pencurian. Cabut seluruh keluarga.
-		if selisihGrace > gracePeriod {
+		if lewatGrace {
 			return s.familyRevokeAndCommit(ctx, tx, familyID, userID)
 		}
 
 		// Masih dalam grace. Cek penerus untuk kasus 2a.
 		if replacedBy != nil {
-			var penerusRevokedAt *time.Time
-			var penerusCreatedAt time.Time
+			// Umur penerus dihitung dari jam database: now() Postgres
+			// dikurangi created_at. Membandingkan dengan jam Go bisa meleset
+			// beberapa milidetik, dan selisih kecil itu sudah cukup untuk
+			// salah membaca apakah penerus cukup umur.
+			var penerusAktif bool
+			var penerusCukupUmur bool
 			err = tx.QueryRow(ctx, `
-				SELECT created_at, revoked_at FROM refresh_tokens WHERE id = $1`,
-				*replacedBy,
-			).Scan(&penerusCreatedAt, &penerusRevokedAt)
+				SELECT revoked_at IS NULL, now() - created_at >= make_interval(secs => $2)
+				FROM refresh_tokens WHERE id = $1`,
+				*replacedBy, successorMinAge.Seconds(),
+			).Scan(&penerusAktif, &penerusCukupUmur)
 			if err != nil && !errors.Is(err, pgx.ErrNoRows) {
 				return "", "", fmt.Errorf("membaca penerus token: %w", err)
 			}
@@ -347,7 +360,7 @@ func (s *Service) RotateRefreshToken(ctx context.Context, plaintext, userAgent s
 			// Kasus 2a: penerus masih aktif DAN umurnya cukup -> balasan
 			// refresh sebelumnya kemungkinan hilang. Cabut penerus, terbitkan
 			// token baru yang menjadi pengganti X.
-			if penerusRevokedAt == nil && time.Since(penerusCreatedAt) >= successorMinAge {
+			if penerusAktif && penerusCukupUmur {
 				newPlaintext, newID, err := s.issueNewInTx(ctx, tx, userID, familyID, userAgent)
 				if err != nil {
 					return "", "", err
@@ -389,8 +402,9 @@ func (s *Service) RotateRefreshToken(ctx context.Context, plaintext, userAgent s
 		return "", "", ErrRefreshInProgress
 	}
 
-	// Periksa apakah sudah lewat expires_at
-	if time.Now().After(expiresAt) {
+	// Periksa apakah sudah lewat expires_at. Perbandingan ini dihitung oleh
+	// Postgres (expires_at <= now()), bukan jam aplikasi.
+	if sudahKedaluwarsa {
 		return "", "", ErrRefreshTokenExpired
 	}
 

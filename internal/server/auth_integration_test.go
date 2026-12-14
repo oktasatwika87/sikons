@@ -2058,3 +2058,177 @@ func replacedBySnapshot(t *testing.T, pool *pgxpool.Pool, familyID string) map[s
 	}
 	return out
 }
+
+// ---------------------------------------------------------------- jam database
+
+// siapkanKuluargaRefresh membuat satu keluarga refresh token lewat API:
+// daftar, masuk, lalu rotasi X -> Y. Yang dikembalikan: cookie X (token
+// pertama), id baris X dan Y di database, dan family_id.
+//
+// Helper ini dipakai test yang perlu menyimpan sendiri timestamp X dan Y
+// lewat SQL, supaya umurnya bisa diatur relatif terhadap now() database.
+func siapkanKuluargaRefresh(t *testing.T, h http.Handler, pool *pgxpool.Pool, nama string) (tokenX *http.Cookie, idX, idY, familyID string) {
+	t.Helper()
+
+	email := emailUnik(nama)
+	password := "password-yang-cukup-panjang"
+
+	rec := kirim(t, h, http.MethodPost, "/api/v1/auth/register", map[string]string{
+		"email": email, "password": password, "full_name": "Test",
+	}, "")
+	if rec.Code != http.StatusCreated {
+		t.Fatalf("register: %s", rec.Body.String())
+	}
+	rec = kirim(t, h, http.MethodPost, "/api/v1/auth/login", map[string]string{
+		"email": email, "password": password,
+	}, "")
+	if rec.Code != http.StatusOK {
+		t.Fatalf("login: %s", rec.Body.String())
+	}
+	tokenX = refreshCookieDariResponse(rec)
+
+	// Rotasi X -> Y: X jadi dicabut dan menunjuk Y sebagai penerus.
+	rec = kirimDenganCookie(t, h, http.MethodPost, "/api/v1/auth/refresh", nil, "", []*http.Cookie{tokenX})
+	if rec.Code != http.StatusOK {
+		t.Fatalf("rotasi X -> Y: %s", rec.Body.String())
+	}
+
+	err := pool.QueryRow(context.Background(), `
+		SELECT id::text, family_id::text FROM refresh_tokens
+		WHERE user_id = (SELECT id FROM users WHERE email = $1)
+		  AND revoked_at IS NOT NULL`, email).Scan(&idX, &familyID)
+	if err != nil {
+		t.Fatalf("mengambil id token X: %v", err)
+	}
+	err = pool.QueryRow(context.Background(), `
+		SELECT id::text FROM refresh_tokens
+		WHERE user_id = (SELECT id FROM users WHERE email = $1)
+		  AND revoked_at IS NULL`, email).Scan(&idY)
+	if err != nil {
+		t.Fatalf("mengambil id token Y: %v", err)
+	}
+	return tokenX, idX, idY, familyID
+}
+
+// TestRefresh_UmurTokenDariJamDatabase memverifikasi bahwa batas grace dan
+// umur penerus dihitung dari jam database, bukan jam aplikasi.
+//
+// Semua timestamp di-set lewat SQL relatif terhadap now() Postgres. Kalau
+// aturannya benar, keputusan refresh tidak berubah walaupun jam server
+// meleset dari jam database.
+func TestRefresh_UmurTokenDariJamDatabase(t *testing.T) {
+	auth.SetGracePeriodUntukTest(30 * time.Second)
+	defer auth.SetGracePeriodUntukTest(30 * time.Second)
+
+	h := serverLengkap(t)
+	pool := dbUji(t)
+
+	// Kasus 1: X dicabut 10 detik lalu (masih dalam grace 30 detik) dan
+	// penerus Y aktif dibuat 1 detik lalu. Y masih terlalu muda -> 409
+	// REFRESH_IN_PROGRESS, dan tidak ada token yang dicabut.
+	t.Run("penerus terlalu muda", func(t *testing.T) {
+		tokenX, idX, idY, familyID := siapkanKuluargaRefresh(t, h, pool, "jamdb-muda")
+
+		if _, err := pool.Exec(context.Background(), `
+			UPDATE refresh_tokens SET revoked_at = now() - interval '10 seconds'
+			WHERE id = $1`, idX); err != nil {
+			t.Fatalf("mundurkan revoked_at X: %v", err)
+		}
+		if _, err := pool.Exec(context.Background(), `
+			UPDATE refresh_tokens SET created_at = now() - interval '1 second'
+			WHERE id = $1`, idY); err != nil {
+			t.Fatalf("mundurkan created_at Y: %v", err)
+		}
+
+		rec := kirimDenganCookie(t, h, http.MethodPost, "/api/v1/auth/refresh", nil, "", []*http.Cookie{tokenX})
+		if rec.Code != http.StatusConflict {
+			t.Fatalf("status = %d, mau 409, body=%s", rec.Code, rec.Body.String())
+		}
+		if kodeError(t, rec) != "REFRESH_IN_PROGRESS" {
+			t.Errorf("code = %s, mau REFRESH_IN_PROGRESS", kodeError(t, rec))
+		}
+
+		// Tidak ada token yang dicabut: Y masih aktif.
+		var aktif int
+		if err := pool.QueryRow(context.Background(), `
+			SELECT count(*) FROM refresh_tokens
+			WHERE family_id = $1 AND revoked_at IS NULL`, familyID).Scan(&aktif); err != nil {
+			t.Fatalf("menghitung token aktif: %v", err)
+		}
+		if aktif != 1 {
+			t.Errorf("token aktif = %d, mau 1 (tidak ada token yang boleh dicabut)", aktif)
+		}
+	})
+
+	// Kasus 2: sama seperti kasus 1, tapi Y dibuat 5 detik lalu. Y cukup
+	// umur -> recoveri: 200, Y dicabut, keluarga punya tepat satu token aktif.
+	t.Run("penerus cukup umur", func(t *testing.T) {
+		tokenX, idX, idY, familyID := siapkanKuluargaRefresh(t, h, pool, "jamdb-umur")
+
+		if _, err := pool.Exec(context.Background(), `
+			UPDATE refresh_tokens SET revoked_at = now() - interval '10 seconds'
+			WHERE id = $1`, idX); err != nil {
+			t.Fatalf("mundurkan revoked_at X: %v", err)
+		}
+		if _, err := pool.Exec(context.Background(), `
+			UPDATE refresh_tokens SET created_at = now() - interval '5 seconds'
+			WHERE id = $1`, idY); err != nil {
+			t.Fatalf("mundurkan created_at Y: %v", err)
+		}
+
+		rec := kirimDenganCookie(t, h, http.MethodPost, "/api/v1/auth/refresh", nil, "", []*http.Cookie{tokenX})
+		if rec.Code != http.StatusOK {
+			t.Fatalf("status = %d, mau 200, body=%s", rec.Code, rec.Body.String())
+		}
+
+		var yDicabut bool
+		if err := pool.QueryRow(context.Background(), `
+			SELECT revoked_at IS NOT NULL FROM refresh_tokens WHERE id = $1`, idY).Scan(&yDicabut); err != nil {
+			t.Fatalf("cek Y dicabut: %v", err)
+		}
+		if !yDicabut {
+			t.Error("Y harus dicabut oleh cabang recoveri")
+		}
+
+		var aktif int
+		if err := pool.QueryRow(context.Background(), `
+			SELECT count(*) FROM refresh_tokens
+			WHERE family_id = $1 AND revoked_at IS NULL`, familyID).Scan(&aktif); err != nil {
+			t.Fatalf("menghitung token aktif: %v", err)
+		}
+		if aktif != 1 {
+			t.Errorf("token aktif = %d, mau 1", aktif)
+		}
+	})
+
+	// Kasus 3: keluarga baru, X dicabut 40 detik lalu (lewat grace 30 detik)
+	// dan punya penerus. Ini pencurian: 401 REFRESH_TOKEN_REUSED, seluruh
+	// keluarga dicabut.
+	t.Run("lewat grace", func(t *testing.T) {
+		tokenX, idX, _, familyID := siapkanKuluargaRefresh(t, h, pool, "jamdb-lewatgrace")
+
+		if _, err := pool.Exec(context.Background(), `
+			UPDATE refresh_tokens SET revoked_at = now() - interval '40 seconds'
+			WHERE id = $1`, idX); err != nil {
+			t.Fatalf("mundurkan revoked_at X: %v", err)
+		}
+
+		rec := kirimDenganCookie(t, h, http.MethodPost, "/api/v1/auth/refresh", nil, "", []*http.Cookie{tokenX})
+		if rec.Code != http.StatusUnauthorized {
+			t.Fatalf("status = %d, mau 401, body=%s", rec.Code, rec.Body.String())
+		}
+		if kodeError(t, rec) != "REFRESH_TOKEN_REUSED" {
+			t.Errorf("code = %s, mau REFRESH_TOKEN_REUSED", kodeError(t, rec))
+		}
+
+		var aktif int
+		if err := pool.QueryRow(context.Background(), `
+			SELECT count(*) FROM refresh_tokens
+			WHERE family_id = $1 AND revoked_at IS NULL`, familyID).Scan(&aktif); err != nil {
+			t.Fatalf("menghitung token aktif: %v", err)
+		}
+		if aktif != 0 {
+			t.Errorf("token aktif = %d, mau 0 (seluruh keluarga harus dicabut)", aktif)
+		}
+	})
+}
