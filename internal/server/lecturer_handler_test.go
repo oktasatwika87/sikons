@@ -24,7 +24,11 @@ func buatServerUjiLecturer(t *testing.T) *lecturerTestHelper {
 
 	cfg := cfgUji
 	if cfg.CampusTZ == nil {
-		cfg.CampusTZ = time.Local
+		campusTZ, err := time.LoadLocation("Asia/Jakarta")
+		if err != nil {
+			t.Fatalf("memuat zona waktu Asia/Jakarta: %v", err)
+		}
+		cfg.CampusTZ = campusTZ
 	}
 	cfg.CORSAllowedOrigins = []string{"http://localhost:3000"}
 

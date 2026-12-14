@@ -34,7 +34,11 @@ func buatServerUji(t *testing.T) *bookingTestHelper {
 
 	cfg := cfgUji
 	if cfg.CampusTZ == nil {
-		cfg.CampusTZ = time.Local
+		campusTZ, err := time.LoadLocation("Asia/Jakarta")
+		if err != nil {
+			t.Fatalf("memuat zona waktu Asia/Jakarta: %v", err)
+		}
+		cfg.CampusTZ = campusTZ
 	}
 
 	tokens, err := auth.NewTokenIssuer("test-secret-key-panjang-32-karakter", 15*time.Minute)

@@ -47,16 +47,29 @@ func TestMain(m *testing.M) {
 		os.Exit(0)
 	}
 
+	// Zona waktu kampus DIKUNCI ke Asia/Jakarta, bukan time.Local.
+	//
+	// time.Local mengikuti zona waktu mesin, jadi hasil test bisa berbeda
+	// antara laptop dan CI, atau berubah sendiri kalau zona mesin diganti.
+	// Kalau file zona tidak ada, setup test berhenti dengan pesan jelas:
+	// lebih baik test gagal dengan pesan yang jelas daripada diam-diam
+	// memakai UTC.
+	campusTZ, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		fmt.Println("zona waktu Asia/Jakarta tidak bisa dimuat:", err)
+		os.Exit(1)
+	}
+
 	cfg, err := config.Load()
 	if err != nil {
 		cfg = config.Config{
-			CampusTZ:          time.Local,
+			CampusTZ:          campusTZ,
 			SlotHorizonDays:   30,
 			BookingMinLeadMin: 60,
 		}
 	} else {
 		if cfg.CampusTZ == nil {
-			cfg.CampusTZ = time.Local
+			cfg.CampusTZ = campusTZ
 		}
 	}
 
