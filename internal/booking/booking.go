@@ -15,6 +15,16 @@ import (
 // seluruh jadwal seorang dosen.
 const DefaultMaxActiveBookings = 3
 
+// Arah pengurutan daftar konsultasi.
+//
+// Nilai ini sudah divalidasi di layer HTTP, tapi tetap dipakai sebagai kunci
+// pemetaan ke potongan SQL yang tetap di service: teks yang datang dari query
+// string tidak pernah disambung ke SQL.
+const (
+	UrutNaik  = "asc"
+	UrutTurun = "desc"
+)
+
 // Error domain. Semuanya dideklarasikan sebagai variabel supaya pemanggil bisa
 // membedakannya dengan errors.Is(), bukan dengan mencocokkan pesan.
 //

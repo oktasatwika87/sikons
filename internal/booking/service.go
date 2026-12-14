@@ -397,13 +397,19 @@ func (s *Service) GetByID(ctx context.Context, bookingID, requesterID, requester
 }
 
 // ListByStudent mengambil booking milik satu mahasiswa dengan pagination.
-func (s *Service) ListByStudent(ctx context.Context, studentID, status string, page, perPage int) ([]BookingView, int, error) {
-	return listBookingsView(ctx, s.pool, "student", studentID, status, page, perPage)
+//
+// order menentukan arah urutan: "asc" untuk yang terdekat dulu, "desc" (atau
+// nilai apa pun yang tidak dikenal) untuk yang terbaru dulu.
+func (s *Service) ListByStudent(ctx context.Context, studentID, status, order string, page, perPage int) ([]BookingView, int, error) {
+	return listBookingsView(ctx, s.pool, "student", studentID, status, order, page, perPage)
 }
 
 // ListByLecturer mengambil booking di slot milik satu dosen dengan pagination.
-func (s *Service) ListByLecturer(ctx context.Context, lecturerID, status string, page, perPage int) ([]BookingView, int, error) {
-	return listBookingsView(ctx, s.pool, "lecturer", lecturerID, status, page, perPage)
+//
+// order menentukan arah urutan: "asc" untuk yang terdekat dulu, "desc" (atau
+// nilai apa pun yang tidak dikenal) untuk yang terbaru dulu.
+func (s *Service) ListByLecturer(ctx context.Context, lecturerID, status, order string, page, perPage int) ([]BookingView, int, error) {
+	return listBookingsView(ctx, s.pool, "lecturer", lecturerID, status, order, page, perPage)
 }
 
 // loadBookingView menjalankan query join untuk satu booking. Dipakai oleh GetByID.
@@ -454,7 +460,7 @@ func (s *Service) loadBookingView(ctx context.Context, where string, args ...any
 	return &v, nil
 }
 
-func listBookingsView(ctx context.Context, pool *pgxpool.Pool, role, userID, status string, page, perPage int) ([]BookingView, int, error) {
+func listBookingsView(ctx context.Context, pool *pgxpool.Pool, role, userID, status, order string, page, perPage int) ([]BookingView, int, error) {
 	if page < 1 {
 		page = 1
 	}
@@ -500,6 +506,21 @@ func listBookingsView(ctx context.Context, pool *pgxpool.Pool, role, userID, sta
 	}
 
 	// Ambil halaman.
+	//
+	// Arah urutan dipetakan ke potongan SQL yang tetap. Nilai order datang
+	// dari query string, jadi tidak boleh disambung ke SQL apa adanya; di sini
+	// teks itu hanya dipakai sebagai kunci untuk memilih salah satu dari dua
+	// kalimat ORDER BY yang sudah ditulis lengkap di kode.
+	//
+	// Penentu kedua (b.created_at) sengaja ditambahkan: dua konsultasi bisa
+	// berbagi jam yang sama, misalnya booking lama dibatalkan lalu slot itu
+	// dipesan ulang. Tanpa penentu kedua, urutan antar baris dengan start_at
+	// sama tidak pasti dan pagination bisa mengulang atau melewatkan baris.
+	orderBy := "sl.start_at DESC, b.created_at DESC"
+	if order == UrutNaik {
+		orderBy = "sl.start_at ASC, b.created_at ASC"
+	}
+
 	args = append(args, perPage, offset)
 	rows, err := pool.Query(ctx, fmt.Sprintf(`
 		SELECT b.id::text, b.slot_id::text, b.student_id::text,
@@ -514,9 +535,9 @@ func listBookingsView(ctx context.Context, pool *pgxpool.Pool, role, userID, sta
 		JOIN users u ON u.id = sl.lecturer_id
 		LEFT JOIN lecturer_profiles lp ON lp.user_id = u.id
 		WHERE %s
-		ORDER BY sl.start_at DESC
+		ORDER BY %s
 		LIMIT $%d OFFSET $%d`,
-		whereClause, argIdx, argIdx+1),
+		whereClause, orderBy, argIdx, argIdx+1),
 		args...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("mengambil booking: %w", err)

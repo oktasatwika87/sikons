@@ -1243,3 +1243,152 @@ func TestLecturerNoteKosongUntukNonCompleted(t *testing.T) {
 		}
 	}
 }
+
+// ---------------------------------------------------------------- urutan daftar
+
+// listBookingStartAt memanggil GET /api/v1/bookings dan mengembalikan jam
+// mulai tiap slot pada urutannya, persis seperti yang dikirim ke klien.
+func listBookingStartAt(t *testing.T, h *bookingTestHelper, token, query string) []time.Time {
+	t.Helper()
+
+	url := "/api/v1/bookings"
+	if query != "" {
+		url += "?" + query
+	}
+	req := httptest.NewRequest("GET", url, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	h.router.ServeHTTP(w, req)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("list %q gagal: %d (%s)", query, w.Code, w.Body.String())
+	}
+
+	var resp struct {
+		Bookings []struct {
+			Slot struct {
+				StartAt string `json:"start_at"`
+			} `json:"slot"`
+		} `json:"bookings"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &resp); err != nil {
+		t.Fatalf("body bukan JSON: %v", err)
+	}
+
+	hasil := make([]time.Time, 0, len(resp.Bookings))
+	for _, b := range resp.Bookings {
+		ts, err := time.Parse(time.RFC3339, b.Slot.StartAt)
+		if err != nil {
+			t.Fatalf("start_at bukan RFC3339: %v", err)
+		}
+		hasil = append(hasil, ts)
+	}
+	return hasil
+}
+
+// errorBookingList membaca status dan kode error dari response daftar booking.
+func errorBookingList(t *testing.T, rec *httptest.ResponseRecorder) (int, string) {
+	t.Helper()
+	var body struct {
+		Error struct {
+			Code    string `json:"code"`
+			Message string `json:"message"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("body bukan JSON: %v (%s)", err, rec.Body.String())
+	}
+	return rec.Code, body.Error.Code
+}
+
+// listBookingRaw memanggil GET /api/v1/bookings dan mengembalikan recorder-nya.
+func listBookingRaw(h *bookingTestHelper, token, query string) *httptest.ResponseRecorder {
+	url := "/api/v1/bookings"
+	if query != "" {
+		url += "?" + query
+	}
+	req := httptest.NewRequest("GET", url, nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	w := httptest.NewRecorder()
+	h.router.ServeHTTP(w, req)
+	return w
+}
+
+// Tiga konsultasi dengan jam berbeda untuk satu mahasiswa.
+func TestListBookings_ParameterOrderMahasiswa(t *testing.T) {
+	h := buatServerUji(t)
+	dosen, _ := h.buatDosen()
+	mhsID, tokenMhs := h.buatMahasiswa()
+
+	for _, jarak := range []time.Duration{72 * time.Hour, 24 * time.Hour, 48 * time.Hour} {
+		slot := h.buatSlot(dosen, jarak)
+		_, err := booking.NewService(poolUji, 60, 3, 1).Create(context.Background(), booking.CreateInput{
+			SlotID: slot, StudentID: mhsID, Topic: "Bimbingan",
+		})
+		if err != nil {
+			t.Fatalf("membuat booking: %v", err)
+		}
+	}
+
+	naik := listBookingStartAt(t, h, tokenMhs, "order=asc")
+	if len(naik) != 3 {
+		t.Fatalf("order=asc mengembalikan %d booking, mau 3", len(naik))
+	}
+	for i := 1; i < len(naik); i++ {
+		if naik[i].Before(naik[i-1]) {
+			t.Errorf("order=asc tidak urut naik: %v lalu %v", naik[i-1], naik[i])
+		}
+	}
+
+	turun := listBookingStartAt(t, h, tokenMhs, "")
+	if len(turun) != 3 {
+		t.Fatalf("tanpa parameter mengembalikan %d booking, mau 3", len(turun))
+	}
+	for i := 1; i < len(turun); i++ {
+		if turun[i].After(turun[i-1]) {
+			t.Errorf("tanpa parameter tidak urut turun: %v lalu %v", turun[i-1], turun[i])
+		}
+	}
+
+	// Nilai order yang tidak dikenal ditolak dengan cara yang sama seperti
+	// status yang tidak dikenal: status HTTP dan kode error sama persis.
+	acak := listBookingRaw(h, tokenMhs, "order=acak")
+	statusAcak, kodeAcak := errorBookingList(t, acak)
+
+	statusStatus, kodeStatus := errorBookingList(t, listBookingRaw(h, tokenMhs, "status=acak"))
+
+	if statusAcak != statusStatus || kodeAcak != kodeStatus {
+		t.Errorf("order=acak (%d/%s) tidak sama dengan status=acak (%d/%s)",
+			statusAcak, kodeAcak, statusStatus, kodeStatus)
+	}
+	if pesanError(t, acak) != "Parameter order harus asc atau desc" {
+		t.Errorf("pesan order=acak = %q", pesanError(t, acak))
+	}
+}
+
+// Satu kasus untuk peran dosen: daftar juga bisa diurut dari yang terdekat.
+func TestListBookings_ParameterOrderDosen(t *testing.T) {
+	h := buatServerUji(t)
+	dosen, tokenDosen := h.buatDosen()
+
+	for _, jarak := range []time.Duration{72 * time.Hour, 24 * time.Hour, 48 * time.Hour} {
+		mhsID, _ := h.buatMahasiswa()
+		slot := h.buatSlot(dosen, jarak)
+		_, err := booking.NewService(poolUji, 60, 3, 1).Create(context.Background(), booking.CreateInput{
+			SlotID: slot, StudentID: mhsID, Topic: "Bimbingan",
+		})
+		if err != nil {
+			t.Fatalf("membuat booking: %v", err)
+		}
+	}
+
+	naik := listBookingStartAt(t, h, tokenDosen, "order=asc")
+	if len(naik) != 3 {
+		t.Fatalf("order=asc mengembalikan %d booking, mau 3", len(naik))
+	}
+	for i := 1; i < len(naik); i++ {
+		if naik[i].Before(naik[i-1]) {
+			t.Errorf("order=asc tidak urut naik: %v lalu %v", naik[i-1], naik[i])
+		}
+	}
+}

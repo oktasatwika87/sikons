@@ -196,6 +196,21 @@ func (s *Server) handleListBookings(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
+	// Arah urutan. Tanpa parameter tetap turun (perilaku lama). Nilai lain
+	// selain asc dan desc ditolak dengan cara yang sama seperti status yang
+	// tidak dikenal: 400 dengan kode VALIDATION_ERROR.
+	order := r.URL.Query().Get("order")
+	if order != "" {
+		switch order {
+		case booking.UrutNaik, booking.UrutTurun:
+			// OK.
+		default:
+			httpx.Error(w, http.StatusBadRequest, httpx.CodeValidation,
+				"Parameter order harus asc atau desc", nil)
+			return
+		}
+	}
+
 	perPage := 20
 	if pp := r.URL.Query().Get("per_page"); pp != "" {
 		if n, err := strconv.Atoi(pp); err == nil && n > 0 {
@@ -215,9 +230,9 @@ func (s *Server) handleListBookings(w http.ResponseWriter, r *http.Request) {
 
 	switch id.Role {
 	case auth.RoleStudent:
-		views, total, err = s.booking.ListByStudent(r.Context(), id.UserID, status, page, perPage)
+		views, total, err = s.booking.ListByStudent(r.Context(), id.UserID, status, order, page, perPage)
 	case auth.RoleLecturer:
-		views, total, err = s.booking.ListByLecturer(r.Context(), id.UserID, status, page, perPage)
+		views, total, err = s.booking.ListByLecturer(r.Context(), id.UserID, status, order, page, perPage)
 	default:
 		httpx.Error(w, http.StatusForbidden, httpx.CodeForbidden,
 			"Role ini tidak memiliki booking", nil)
