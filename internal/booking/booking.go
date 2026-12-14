@@ -32,18 +32,18 @@ const (
 // 409 dan ErrSlotNotFound ke 404. Kalau pembedanya adalah string pesan, maka
 // memperbaiki typo di pesan error diam-diam mengubah status code API.
 var (
-	ErrSlotNotFound            = errors.New("slot tidak ditemukan")
-	ErrSlotAlreadyBooked       = errors.New("slot sudah dipesan")
-	ErrSlotWithdrawn           = errors.New("slot sudah tidak tersedia")
+	ErrSlotNotFound            = errors.New("jam tidak ditemukan")
+	ErrSlotAlreadyBooked       = errors.New("jam ini sudah dipesan mahasiswa lain")
+	ErrSlotWithdrawn           = errors.New("jam ini sudah ditutup dosen")
 	ErrStudentNotFound         = errors.New("mahasiswa tidak ditemukan atau tidak aktif")
-	ErrLimitReached            = errors.New("batas booking aktif tercapai")
-	ErrSlotTooSoon             = errors.New("jarak tempuh booking terlalu pendek")
+	ErrLimitReached            = errors.New("batas konsultasi aktif tercapai")
+	ErrSlotTooSoon             = errors.New("jarak tempuh konsultasi terlalu pendek")
 	ErrIdempotencyReused       = errors.New("idempotency key dipakai ulang dengan isi berbeda")
-	ErrBookingNotFound         = errors.New("booking tidak ditemukan")
-	ErrBookingAlreadyCancelled = errors.New("booking sudah dibatalkan")
-	ErrBookingAlreadyFinalized = errors.New("booking sudah diselesaikan")
+	ErrBookingNotFound         = errors.New("konsultasi tidak ditemukan")
+	ErrBookingAlreadyCancelled = errors.New("konsultasi ini sudah dibatalkan")
+	ErrBookingAlreadyFinalized = errors.New("konsultasi ini sudah ditandai")
 	ErrCancelTooLate           = errors.New("pembatalan terlalu dekat dengan jadwal")
-	ErrBookingNotConfirmed     = errors.New("booking belum dikonfirmasi")
+	ErrBookingNotConfirmed     = errors.New("konsultasi ini tidak berstatus terjadwal")
 	ErrSessionNotStarted       = errors.New("sesi belum dimulai")
 )
 

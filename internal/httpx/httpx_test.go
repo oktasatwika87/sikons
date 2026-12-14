@@ -12,7 +12,7 @@ import (
 func TestBentukAmplopError(t *testing.T) {
 	rec := httptest.NewRecorder()
 
-	Error(rec, http.StatusConflict, "SLOT_ALREADY_BOOKED", "Slot sudah dipesan",
+	Error(rec, http.StatusConflict, "SLOT_ALREADY_BOOKED", "Jam ini sudah dipesan mahasiswa lain",
 		map[string]any{"slot_id": "abc"})
 
 	if rec.Code != http.StatusConflict {

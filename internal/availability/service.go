@@ -21,8 +21,8 @@ var ErrRuleConflict = errors.New("aturan bentrok")
 // ErrInvalidTimeOrder dikembalikan saat end_time <= start_time.
 var ErrInvalidTimeOrder = errors.New("waktu selesai harus setelah waktu mulai")
 
-// ErrWindowTooSmall dikembalikan saat jendela waktu lebih pendek dari durasi slot.
-var ErrWindowTooSmall = errors.New("jendela waktu lebih pendek dari durasi slot")
+// ErrWindowTooSmall dikembalikan saat rentang jam lebih pendek dari durasi sesi.
+var ErrWindowTooSmall = errors.New("rentang jam lebih pendek dari durasi sesi")
 
 // ErrInvalidDateOrder dikembalikan saat effective_to < effective_from.
 var ErrInvalidDateOrder = errors.New("tanggal selesai harus setelah atau sama dengan tanggal mulai")

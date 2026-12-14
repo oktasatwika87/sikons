@@ -33,7 +33,7 @@ export function anonymousHandlers() {
         {
           error: {
             code: "REFRESH_TOKEN_INVALID",
-            message: "Sesi habis, silakan login ulang",
+            message: "Sesi habis, silakan masuk lagi",
           },
         },
         { status: 401 }

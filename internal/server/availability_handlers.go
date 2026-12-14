@@ -100,7 +100,7 @@ func (s *Server) handleCreateAvailabilityRule(w http.ResponseWriter, r *http.Req
 				"waktu selesai harus setelah waktu mulai", nil)
 		case errors.Is(err, availability.ErrWindowTooSmall):
 			httpx.Error(w, http.StatusUnprocessableEntity, httpx.CodeValidation,
-				"jendela waktu lebih pendek dari durasi slot", nil)
+				"rentang jam lebih pendek dari durasi sesi", nil)
 		case errors.Is(err, availability.ErrInvalidDateOrder):
 			httpx.Error(w, http.StatusUnprocessableEntity, httpx.CodeValidation,
 				"tanggal selesai harus setelah atau sama dengan tanggal mulai", nil)
@@ -112,7 +112,7 @@ func (s *Server) handleCreateAvailabilityRule(w http.ResponseWriter, r *http.Req
 			if errors.As(err, &pgErr) {
 				if pgErr.Code == "23514" { // check_violation
 					httpx.Error(w, http.StatusUnprocessableEntity, httpx.CodeValidation,
-						"Jendela waktu tidak muat dalam durasi slot", nil)
+						"Rentang jam lebih pendek dari durasi sesi", nil)
 					return
 				}
 			}

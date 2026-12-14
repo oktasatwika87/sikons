@@ -67,7 +67,7 @@ export const bookingHandlers = [
     // Slot already booked simulation.
     if (body.slot_id === "slot-already-booked") {
       return HttpResponse.json(
-        { error: { code: "SLOT_ALREADY_BOOKED", message: "Slot sudah dipesan orang lain" } },
+        { error: { code: "SLOT_ALREADY_BOOKED", message: "Jam ini sudah dipesan mahasiswa lain" } },
         { status: 409 }
       );
     }
@@ -83,7 +83,7 @@ export const bookingHandlers = [
     // Booking limit reached simulation.
     if (body.slot_id === "slot-limit-reached") {
       return HttpResponse.json(
-        { error: { code: "BOOKING_LIMIT_REACHED", message: "Batas 3 booking aktif sudah tercapai" } },
+        { error: { code: "BOOKING_LIMIT_REACHED", message: "Batas 3 konsultasi aktif sudah tercapai" } },
         { status: 409 }
       );
     }
@@ -155,7 +155,7 @@ export const bookingHandlers = [
     const booking = store.bookings.get(id);
     if (!booking) {
       return HttpResponse.json(
-        { error: { code: "BOOKING_NOT_FOUND", message: "Booking tidak ditemukan" } },
+        { error: { code: "BOOKING_NOT_FOUND", message: "Konsultasi tidak ditemukan" } },
         { status: 404 }
       );
     }
@@ -169,21 +169,21 @@ export const bookingHandlers = [
 
     if (!booking) {
       return HttpResponse.json(
-        { error: { code: "BOOKING_NOT_FOUND", message: "Booking tidak ditemukan" } },
+        { error: { code: "BOOKING_NOT_FOUND", message: "Konsultasi tidak ditemukan" } },
         { status: 404 }
       );
     }
 
     if (booking.status === "cancelled") {
       return HttpResponse.json(
-        { error: { code: "BOOKING_ALREADY_CANCELLED", message: "Booking sudah dibatalkan" } },
+        { error: { code: "BOOKING_ALREADY_CANCELLED", message: "Konsultasi ini sudah dibatalkan" } },
         { status: 409 }
       );
     }
 
     if (booking.status === "completed" || booking.status === "no_show") {
       return HttpResponse.json(
-        { error: { code: "BOOKING_ALREADY_FINALIZED", message: "Booking sudah diselesaikan" } },
+        { error: { code: "BOOKING_ALREADY_FINALIZED", message: "Konsultasi ini sudah ditandai" } },
         { status: 409 }
       );
     }
@@ -207,7 +207,7 @@ export const bookingHandlers = [
 
     if (!booking) {
       return HttpResponse.json(
-        { error: { code: "BOOKING_NOT_FOUND", message: "Booking tidak ditemukan" } },
+        { error: { code: "BOOKING_NOT_FOUND", message: "Konsultasi tidak ditemukan" } },
         { status: 404 }
       );
     }
@@ -246,7 +246,7 @@ export const bookingHandlers = [
 
     if (!booking) {
       return HttpResponse.json(
-        { error: { code: "BOOKING_NOT_FOUND", message: "Booking tidak ditemukan" } },
+        { error: { code: "BOOKING_NOT_FOUND", message: "Konsultasi tidak ditemukan" } },
         { status: 404 }
       );
     }

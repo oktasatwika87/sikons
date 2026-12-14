@@ -1179,7 +1179,7 @@ func TestLecturerNoteMunculDiGetBooking(t *testing.T) {
 		}
 	}
 	if !foundMhs {
-		t.Error("mhs: booking tidak ditemukan di daftar")
+		t.Error("mhs: konsultasi tidak ditemukan di daftar")
 	}
 
 	// GET sebagai dosen: field lecturer_note HARUS ada dan berisi catatan.
@@ -1204,7 +1204,7 @@ func TestLecturerNoteMunculDiGetBooking(t *testing.T) {
 		}
 	}
 	if !foundDosen {
-		t.Error("dosen: booking tidak ditemukan di daftar")
+		t.Error("dosen: konsultasi tidak ditemukan di daftar")
 	}
 }
 

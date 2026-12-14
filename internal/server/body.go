@@ -43,9 +43,9 @@ func (s *Server) tolakBodySebutField(w http.ResponseWriter, r *http.Request, err
 	}
 
 	s.log.Warn("isi permintaan tidak valid", "path", r.URL.Path, "err", err)
-	pesan := "Nilai field tidak valid: " + nama
+	pesan := "Nilai kolom tidak valid: " + nama
 	if asing {
-		pesan = "Field tidak diizinkan: " + nama
+		pesan = "Kolom tidak diizinkan: " + nama
 	}
 	httpx.Error(w, http.StatusUnprocessableEntity, httpx.CodeValidation, pesan, nil)
 }

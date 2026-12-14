@@ -130,23 +130,23 @@ func (s *Server) handleCreateBooking(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, booking.ErrSlotNotFound):
 			httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
-				"Slot tidak ditemukan", nil)
+				"Jam tidak ditemukan", nil)
 		case errors.Is(err, booking.ErrSlotWithdrawn):
 			httpx.Error(w, http.StatusConflict, "SLOT_WITHDRAWN",
-				"Slot sudah tidak tersedia", nil)
+				"Jam ini sudah ditutup dosen", nil)
 		case errors.Is(err, booking.ErrSlotAlreadyBooked):
 			httpx.Error(w, http.StatusConflict, "SLOT_ALREADY_BOOKED",
-				"Slot sudah dipesan orang lain", nil)
+				"Jam ini sudah dipesan mahasiswa lain", nil)
 		case errors.Is(err, booking.ErrLimitReached):
 			httpx.Error(w, http.StatusConflict, "BOOKING_LIMIT_REACHED",
-				"Batas 3 booking aktif sudah tercapai", nil)
+				"Batas 3 konsultasi aktif sudah tercapai", nil)
 		case errors.Is(err, booking.ErrSlotTooSoon):
 			httpx.Error(w, http.StatusUnprocessableEntity, "SLOT_TOO_SOON",
 				fmt.Sprintf("Minimal %d menit sebelum konsultasi",
 					s.booking.MinLeadMinutes()), nil)
 		case errors.Is(err, booking.ErrIdempotencyReused):
 			httpx.Error(w, http.StatusUnprocessableEntity, "IDEMPOTENCY_KEY_REUSED",
-				"Idempotency-Key sudah dipakai dengan request berbeda", nil)
+				"Idempotency-Key sudah dipakai untuk permintaan lain", nil)
 		case errors.Is(err, booking.ErrStudentNotFound):
 			// Token valid tapi user sudah tidak ada atau nonaktif.
 			s.log.Warn("booking oleh user nonaktif atau bukan mahasiswa",
@@ -235,7 +235,7 @@ func (s *Server) handleListBookings(w http.ResponseWriter, r *http.Request) {
 		views, total, err = s.booking.ListByLecturer(r.Context(), id.UserID, status, order, page, perPage)
 	default:
 		httpx.Error(w, http.StatusForbidden, httpx.CodeForbidden,
-			"Role ini tidak memiliki booking", nil)
+			"Peran ini tidak punya daftar konsultasi", nil)
 		return
 	}
 
@@ -270,7 +270,7 @@ func (s *Server) handleGetBooking(w http.ResponseWriter, r *http.Request) {
 	// ini Postgres menolak cast ::uuid (SQLSTATE 22P02) dan klien dapat 500.
 	if !isValidUUID(bookingID) {
 		httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
-			"Booking tidak ditemukan", nil)
+			"Konsultasi tidak ditemukan", nil)
 		return
 	}
 
@@ -280,7 +280,7 @@ func (s *Server) handleGetBooking(w http.ResponseWriter, r *http.Request) {
 			// Tidak ada bedanya 404 antara "tidak ada" dan "milik orang lain".
 			// Ini konsisten dengan keputusan di availability handlers.
 			httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
-				"Booking tidak ditemukan", nil)
+				"Konsultasi tidak ditemukan", nil)
 			return
 		}
 		s.log.Error("mengambil booking", "err", err)
@@ -370,7 +370,7 @@ func (s *Server) handleCancelBooking(w http.ResponseWriter, r *http.Request) {
 	// ini Postgres menolak cast ::uuid (SQLSTATE 22P02) dan klien dapat 500.
 	if !isValidUUID(bookingID) {
 		httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
-			"Booking tidak ditemukan", nil)
+			"Konsultasi tidak ditemukan", nil)
 		return
 	}
 
@@ -394,13 +394,13 @@ func (s *Server) handleCancelBooking(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, booking.ErrBookingNotFound):
 			httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
-				"Booking tidak ditemukan", nil)
+				"Konsultasi tidak ditemukan", nil)
 		case errors.Is(err, booking.ErrBookingAlreadyCancelled):
 			httpx.Error(w, http.StatusConflict, "BOOKING_ALREADY_CANCELLED",
-				"Booking sudah dibatalkan", nil)
+				"Konsultasi ini sudah dibatalkan", nil)
 		case errors.Is(err, booking.ErrBookingAlreadyFinalized):
 			httpx.Error(w, http.StatusConflict, "BOOKING_ALREADY_FINALIZED",
-				"Booking sudah diselesaikan", nil)
+				"Konsultasi ini sudah ditandai", nil)
 		case errors.Is(err, booking.ErrCancelTooLate):
 			httpx.Error(w, http.StatusUnprocessableEntity, "CANCEL_TOO_LATE",
 				fmt.Sprintf("Pembatalan wajib minimal %d jam sebelum jadwal",
@@ -427,7 +427,7 @@ func (s *Server) handleCompleteBooking(w http.ResponseWriter, r *http.Request) {
 	// ini Postgres menolak cast ::uuid (SQLSTATE 22P02) dan klien dapat 500.
 	if !isValidUUID(bookingID) {
 		httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
-			"Booking tidak ditemukan", nil)
+			"Konsultasi tidak ditemukan", nil)
 		return
 	}
 
@@ -451,10 +451,10 @@ func (s *Server) handleCompleteBooking(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, booking.ErrBookingNotFound):
 			httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
-				"Booking tidak ditemukan", nil)
+				"Konsultasi tidak ditemukan", nil)
 		case errors.Is(err, booking.ErrBookingNotConfirmed):
 			httpx.Error(w, http.StatusConflict, "BOOKING_NOT_CONFIRMED",
-				"Booking belum dikonfirmasi", nil)
+				"Konsultasi ini tidak berstatus terjadwal", nil)
 		case errors.Is(err, booking.ErrSessionNotStarted):
 			httpx.Error(w, http.StatusUnprocessableEntity, "SESSION_NOT_STARTED",
 				"Sesi belum dimulai", nil)
@@ -480,7 +480,7 @@ func (s *Server) handleNoShowBooking(w http.ResponseWriter, r *http.Request) {
 	// ini Postgres menolak cast ::uuid (SQLSTATE 22P02) dan klien dapat 500.
 	if !isValidUUID(bookingID) {
 		httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
-			"Booking tidak ditemukan", nil)
+			"Konsultasi tidak ditemukan", nil)
 		return
 	}
 
@@ -489,10 +489,10 @@ func (s *Server) handleNoShowBooking(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case errors.Is(err, booking.ErrBookingNotFound):
 			httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
-				"Booking tidak ditemukan", nil)
+				"Konsultasi tidak ditemukan", nil)
 		case errors.Is(err, booking.ErrBookingNotConfirmed):
 			httpx.Error(w, http.StatusConflict, "BOOKING_NOT_CONFIRMED",
-				"Booking belum dikonfirmasi", nil)
+				"Konsultasi ini tidak berstatus terjadwal", nil)
 		case errors.Is(err, booking.ErrSessionNotStarted):
 			httpx.Error(w, http.StatusUnprocessableEntity, "SESSION_NOT_STARTED",
 				"Sesi belum dimulai", nil)

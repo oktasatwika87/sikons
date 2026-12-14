@@ -21,7 +21,7 @@ func (s *Server) requireAuth(next http.Handler) http.Handler {
 		header := r.Header.Get("Authorization")
 		if header == "" {
 			httpx.Error(w, http.StatusUnauthorized, httpx.CodeUnauthorized,
-				"Butuh autentikasi", nil)
+				"Perlu masuk dulu", nil)
 			return
 		}
 
@@ -83,7 +83,7 @@ func (s *Server) requireRole(peran ...string) func(http.Handler) http.Handler {
 			// 403, bukan 404: pemanggilnya sudah terbukti siapa, cuma tidak
 			// berhak. 401 juga salah: itu artinya "saya tidak tahu kamu siapa".
 			httpx.Error(w, http.StatusForbidden, httpx.CodeForbidden,
-				"Peran akun ini tidak diizinkan mengakses endpoint tersebut", nil)
+				"Peran akun ini tidak boleh melakukan aksi ini", nil)
 		})
 	}
 }

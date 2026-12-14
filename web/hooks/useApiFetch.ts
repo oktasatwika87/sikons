@@ -105,14 +105,14 @@ export function useApiFetch() {
 
         // Refresh gagal -> status AuthContext sudah anonymous.
         if (!result.ok) {
-          throw new ApiError("UNAUTHENTICATED", "Sesi habis, silakan login ulang", undefined);
+          throw new ApiError("UNAUTHENTICATED", "Sesi habis, silakan masuk lagi", undefined);
         }
 
         response = await doFetch();
 
         // Tetap 401 setelah refresh -> gagal final
         if (response.status === 401) {
-          throw new ApiError("UNAUTHENTICATED", "Sesi habis, silakan login ulang", undefined);
+          throw new ApiError("UNAUTHENTICATED", "Sesi habis, silakan masuk lagi", undefined);
         }
       }
 

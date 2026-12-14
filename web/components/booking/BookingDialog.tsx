@@ -85,7 +85,7 @@ export function BookingDialog({
     error?.type === "lead_time"
       ? "Jadwal yang dipilih terlalu dekat. Minimal 60 menit sebelum konsultasi."
       : error?.type === "limit"
-      ? "Batas 3 booking aktif tercapai. Batalkan salah satu booking yang ada terlebih dahulu."
+      ? "Batas 3 konsultasi aktif tercapai. Batalkan salah satu konsultasi yang ada terlebih dahulu."
       : error?.type === "already_booked"
       ? null
       : error?.type === "unknown"

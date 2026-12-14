@@ -173,9 +173,9 @@ func TestPatchAturan_SebutFieldTanpaDetailDecoder(t *testing.T) {
 		status int
 		pesan  string
 	}{
-		{"field tidak diizinkan", `{"start_time":"10:00"}`, http.StatusUnprocessableEntity, "Field tidak diizinkan: start_time"},
-		{"tipe effective_to salah", `{"effective_to":5}`, http.StatusUnprocessableEntity, "Nilai field tidak valid: effective_to"},
-		{"tipe is_active salah", `{"is_active":"ya"}`, http.StatusUnprocessableEntity, "Nilai field tidak valid: is_active"},
+		{"kolom tidak diizinkan", `{"start_time":"10:00"}`, http.StatusUnprocessableEntity, "Kolom tidak diizinkan: start_time"},
+		{"tipe effective_to salah", `{"effective_to":5}`, http.StatusUnprocessableEntity, "Nilai kolom tidak valid: effective_to"},
+		{"tipe is_active salah", `{"is_active":"ya"}`, http.StatusUnprocessableEntity, "Nilai kolom tidak valid: is_active"},
 		{"bukan JSON", `bukan json`, http.StatusBadRequest, "Isi permintaan tidak valid"},
 		{"lebih dari satu objek", `{}{}`, http.StatusBadRequest, "Isi permintaan tidak valid"},
 	}

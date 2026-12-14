@@ -123,7 +123,7 @@ describe("useCreateBooking", () => {
       ...meHandler(),
       http.post(`${BASE_URL}/bookings`, () =>
         HttpResponse.json(
-          { error: { code: "SLOT_ALREADY_BOOKED", message: "Slot sudah dipesan orang lain" } },
+          { error: { code: "SLOT_ALREADY_BOOKED", message: "Jam ini sudah dipesan mahasiswa lain" } },
           { status: 409 }
         )
       )
@@ -147,7 +147,7 @@ describe("useCreateBooking", () => {
       );
     });
 
-    expect(result).toEqual({ type: "already_booked", message: "Slot sudah dipesan orang lain" });
+    expect(result).toEqual({ type: "already_booked", message: "Jam ini sudah dipesan mahasiswa lain" });
   });
 
   it("SLOT_TOO_SOON -> error received", async () => {
@@ -187,7 +187,7 @@ describe("useCreateBooking", () => {
       ...meHandler(),
       http.post(`${BASE_URL}/bookings`, () =>
         HttpResponse.json(
-          { error: { code: "BOOKING_LIMIT_REACHED", message: "Batas 3 booking aktif sudah tercapai" } },
+          { error: { code: "BOOKING_LIMIT_REACHED", message: "Batas 3 konsultasi aktif sudah tercapai" } },
           { status: 409 }
         )
       )
@@ -211,7 +211,7 @@ describe("useCreateBooking", () => {
       );
     });
 
-    expect(result).toEqual({ type: "limit", message: "Batas 3 booking aktif sudah tercapai" });
+    expect(result).toEqual({ type: "limit", message: "Batas 3 konsultasi aktif sudah tercapai" });
   });
 
   it("kode error tidak dikenali -> type: unknown", async () => {

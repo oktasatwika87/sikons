@@ -31,7 +31,7 @@ func (s *Server) handleReadyz(w http.ResponseWriter, r *http.Request) {
 	if err := s.db.Ping(ctx); err != nil {
 		s.log.Error("readiness gagal: database tidak merespons", "err", err)
 		httpx.Error(w, http.StatusServiceUnavailable, "DATABASE_UNAVAILABLE",
-			"Database sedang tidak dapat dihubungi", nil)
+			"Basis data sedang tidak bisa dihubungi", nil)
 		return
 	}
 
