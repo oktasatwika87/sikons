@@ -102,9 +102,11 @@ jobs:
       # Guard 2: assertion positif: setiap tes kritis HARUS muncul sebagai
       # --- PASS di output. Kalau satu pun hilang, GAGAL. Alasannya:
       #
-      # (a) Slotgen TestMain diam-diam os.Exit(0) kalau DB tidak bisa di-ping
-      #     (lihat internal/slotgen/integration_test.go), tanpa guard ini,
-      #     job akan hijau walaupun tidak ada tes slotgen yang berjalan.
+      # (a) Slotgen TestMain melewati test integrasi diam-diam kalau
+      #     TEST_DATABASE_URL kosong (lihat internal/slotgen/integration_test.go).
+      #     Tanpa guard ini job hijau padahal tes slotgen integrasi tidak jalan
+      #     sama sekali. Kalau URL diisi tapi database tidak merespons, TestMain
+      #     keluar dengan kode 1, bukan 0.
       # (b) Tes-tes ini adalah yang membuktikan klaim utama project (anti
       #     double-booking + idempotency + rotasi refresh + penguncian
       #     Postgres). Menghilangkannya tanpa sengaja harus ditolak CI.
