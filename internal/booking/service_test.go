@@ -868,6 +868,14 @@ func TestCancel_BarengReconcileTidakDeadlock(t *testing.T) {
 	mhs := buatMahasiswa(t, 1)
 	svc := NewService(poolUji, 60, 3, 1)
 
+	// Zona waktu kampus DIKUNCI ke Asia/Jakarta, bukan time.Local.
+	// time.Local mengikuti zona waktu mesin, jadi hasil test bisa berbeda
+	// antara laptop dan CI kalau keduanya tidak punya zona yang sama.
+	campusTZ, err := time.LoadLocation("Asia/Jakarta")
+	if err != nil {
+		t.Fatalf("memuat zona waktu Asia/Jakarta: %v", err)
+	}
+
 	// Jalankan 10 kali dengan slot dan booking berbeda setiap iterasi.
 	for i := 0; i < 10; i++ {
 		t.Logf("iterasi %d: membuat slot dan booking baru", i+1)
@@ -914,7 +922,7 @@ func TestCancel_BarengReconcileTidakDeadlock(t *testing.T) {
 				errB = err
 				return
 			}
-			sg := slotgen.New(poolUji, time.Local, 30)
+			sg := slotgen.New(poolUji, campusTZ, 30)
 			testLog := slog.New(slog.NewTextHandler(io.Discard, nil))
 			_, errB = sg.Reconcile(ctx, dosen, time.Now(), time.Now().Add(30*24*time.Hour), testLog)
 		}()
