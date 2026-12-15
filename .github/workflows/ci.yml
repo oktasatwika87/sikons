@@ -123,6 +123,7 @@ jobs:
             "TestRefresh_ParalelRefreshTokenSama"
             "TestReconcile_AturanSeninSlot30Menit"
             "TestGetSlots_SlotStartsInRangeButEndsAfterTo"
+            "TestReset_IdempotenDanMenghapusDataTamu"
           )
           hilang=()
           for t in "${TES[@]}"; do
