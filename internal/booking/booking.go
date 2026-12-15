@@ -37,7 +37,7 @@ var (
 	ErrSlotWithdrawn           = errors.New("jam ini sudah ditutup dosen")
 	ErrStudentNotFound         = errors.New("mahasiswa tidak ditemukan atau tidak aktif")
 	ErrLimitReached            = errors.New("batas konsultasi aktif tercapai")
-	ErrSlotTooSoon             = errors.New("jarak tempuh konsultasi terlalu pendek")
+	ErrSlotTooSoon             = errors.New("jam mulai sudah terlalu dekat untuk dipesan")
 	ErrIdempotencyReused       = errors.New("idempotency key dipakai ulang dengan isi berbeda")
 	ErrBookingNotFound         = errors.New("konsultasi tidak ditemukan")
 	ErrBookingAlreadyCancelled = errors.New("konsultasi ini sudah dibatalkan")
