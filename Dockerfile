@@ -1,10 +1,11 @@
-# Image backend SIKONS: satu image berisi tiga biner (api, worker,
-# generate-slots). Biner mana yang jalan dipilih lewat `command` di compose,
-# jadi ketiganya selalu dibangun dari kode yang sama persis.
+# Image backend SIKONS: satu image berisi empat biner (api, worker,
+# generate-slots, demo). Biner mana yang jalan dipilih lewat `command` di
+# compose, jadi keempatnya selalu dibangun dari kode yang sama persis.
 #
 #   docker build -t sikons-api .
 #   docker run --rm sikons-api                          # api (bawaan)
 #   docker run --rm sikons-api /usr/local/bin/worker    # worker reminder
+#   docker run --rm sikons-api /usr/local/bin/demo      # reset database demo
 #
 # Migrasi database TIDAK ada di image ini. Migrasi tetap dijalankan dengan
 # image migrate/migrate seperti di docker-compose.yml dev (lihat Makefile).
@@ -34,7 +35,7 @@ COPY internal ./internal
 # -trimpath: path direktori mesin build tidak ikut tertulis di biner.
 # -ldflags "-s -w": tabel simbol dan info debug dibuang, biner lebih kecil.
 ENV CGO_ENABLED=0 GOOS=linux
-RUN for cmd in api worker generate-slots; do \
+RUN for cmd in api worker generate-slots demo; do \
       go build -trimpath -tags timetzdata -ldflags="-s -w" \
         -o "/out/$cmd" "./cmd/$cmd" || exit 1; \
     done
@@ -46,7 +47,7 @@ RUN for cmd in api worker generate-slots; do \
 # waktu. Tag :nonroot menjalankan proses sebagai uid 65532, bukan root.
 FROM gcr.io/distroless/static-debian13:nonroot
 
-COPY --from=build /out/api /out/worker /out/generate-slots /usr/local/bin/
+COPY --from=build /out/api /out/worker /out/generate-slots /out/demo /usr/local/bin/
 
 USER nonroot:nonroot
 EXPOSE 8080

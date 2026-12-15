@@ -12,12 +12,19 @@
 # container dengan rahasia kosong.
 #
 # Yang menyala dengan `up` biasa: caddy, web, api, postgres, dan migrate
-# (sekali jalan, sebelum api). Dua layanan lain memakai profile supaya demo
+# (sekali jalan, sebelum api). Tiga layanan lain memakai profile supaya demo
 # tetap bisa jalan tanpa RESEND_API_KEY:
 #
 #   --profile email   worker reminder email (butuh RESEND_API_KEY)
 #   --profile slot    generate-slots, sekali jalan. Untuk cron di server:
 #     docker compose --env-file .env.prod -f docker-compose.prod.yml --profile slot run --rm generate-slots
+#   --profile demo    reset database demo, sekali jalan. Untuk cron di server:
+#     docker compose --env-file .env.prod -f docker-compose.prod.yml --profile demo run --rm demo
+#
+# Cron di server memakai jam UTC. Contoh dua baris di bawah:
+#
+#   5 17 * * *   generate-slots  (00:05 WIB)
+#   0 20 * * *   demo            (03:00 WIB)
 #
 # Nama project dipatok supaya container, jaringan, dan volume produksi tidak
 # pernah tertukar dengan milik docker-compose.yml dev di folder yang sama.
@@ -159,6 +166,31 @@ services:
       # horizon yang sama.
       CAMPUS_TIMEZONE: ${CAMPUS_TIMEZONE:-}
       SLOT_HORIZON_DAYS: ${SLOT_HORIZON_DAYS:-}
+
+  # -------------------------------------------------------------- demo
+  # Reset database demo ke keadaan awal: kosongkan semua tabel lalu isi ulang
+  # data akun demo, aturan ketersediaan, slot, dan contoh konsultasi.
+  # Sekali jalan, lalu selesai; dijadwalkan lewat cron server.
+  demo:
+    <<: *backend
+    profiles: ["demo"]
+    command: ["/usr/local/bin/demo"]
+    restart: "no"
+    environment:
+      APP_ENV: production
+      # Wajib persis "true": perintah ini menghapus semua data di
+      # DATABASE_URL, jadi tanpa penanda itu dia menolak jalan.
+      DEMO_MODE: "true"
+      DATABASE_URL: *database-url
+      LOG_LEVEL: ${LOG_LEVEL:-}
+      # Harus sama dengan api: zona waktu dan horizon slot menentukan jam
+      # mana yang bisa dipesan, dan batas lead time menentukan jam berapa
+      # konsultasi yang boleh dibuat.
+      CAMPUS_TIMEZONE: ${CAMPUS_TIMEZONE:-}
+      SLOT_HORIZON_DAYS: ${SLOT_HORIZON_DAYS:-}
+      BOOKING_MIN_LEAD_MINUTES: ${BOOKING_MIN_LEAD_MINUTES:-}
+      BOOKING_CANCEL_MIN_HOURS: ${BOOKING_CANCEL_MIN_HOURS:-}
+      REMINDER_LEAD_HOURS: ${REMINDER_LEAD_HOURS:-}
 
   # -------------------------------------------------------------- migrate
   # Cara yang sama dengan docker-compose.yml dev dan Makefile: image

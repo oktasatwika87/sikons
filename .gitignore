@@ -12,6 +12,7 @@
 /sikons
 /seed
 /worker
+/demo
 
 # Go
 *.test

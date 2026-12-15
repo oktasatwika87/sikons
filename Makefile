@@ -8,7 +8,7 @@
 -include .env
 export
 
-.PHONY: help up down reset logs psql migrate-up migrate-down migrate-version migrate-new test-db run seed generate-slots test test-unit test-concurrency test-cover tidy fmt vet worker e2e
+.PHONY: help up down reset logs psql migrate-up migrate-down migrate-version migrate-new test-db run seed generate-slots demo-reset test test-unit test-concurrency test-cover tidy fmt vet worker e2e
 
 help: ## Tampilkan daftar perintah
 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -59,6 +59,9 @@ seed: ## Isi database dengan data demo (akun admin, dosen, mahasiswa)
 
 generate-slots: ## Generate slot untuk semua dosen aktif berdasarkan aturan ketersediaan
 	go run ./cmd/generate-slots
+
+demo-reset: ## Kosongkan database dev lalu isi data demo dan contoh konsultasi
+	DEMO_MODE=true go run ./cmd/demo
 
 # Database uji TERPISAH dari database development. Test membersihkan tabel
 # dengan TRUNCATE di awal tiap test, kalau diarahkan ke database dev, data
