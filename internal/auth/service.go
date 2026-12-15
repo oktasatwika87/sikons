@@ -239,7 +239,7 @@ func (s *Service) IssueRefreshToken(ctx context.Context, userID, userAgent strin
 //     juga membersihkan replaced_by. Tanpa perlakuan ini, user
 //     yang logout baru saja masih bisa pakai token yang sudah
 //     dirotasi selama 30 detik.
-//     - Token penerus yang dicabut oleh cabang 2a (recoveri). Penerus
+//     - Token penerus yang dicabut oleh cabang 2a (pemulihan). Penerus
 //     tidak pernah dirotasi, jadi replaced_by-nya NULL sejak
 //     dibuat. Saat dikirim ulang harus dianggap pencurian, bukan
 //     balapan wajar.
@@ -373,7 +373,7 @@ func (s *Service) RotateRefreshToken(ctx context.Context, plaintext, userAgent s
 					*replacedBy,
 				)
 				if err != nil {
-					return "", "", fmt.Errorf("mencabut penerus saat recoveri: %w", err)
+					return "", "", fmt.Errorf("mencabut penerus saat pemulihan: %w", err)
 				}
 				// X.replaced_by menunjuk ke token baru. Penerus lama (Y)
 				// TIDAK kita isi replaced_by: biarkan NULL, sama seperti
@@ -390,7 +390,7 @@ func (s *Service) RotateRefreshToken(ctx context.Context, plaintext, userAgent s
 					return "", "", fmt.Errorf("memperbarui replaced_by X: %w", err)
 				}
 				if err := tx.Commit(ctx); err != nil {
-					return "", "", fmt.Errorf("commit recoveri: %w", err)
+					return "", "", fmt.Errorf("commit pemulihan: %w", err)
 				}
 				return newPlaintext, userID, nil
 			}
@@ -432,7 +432,7 @@ func (s *Service) RotateRefreshToken(ctx context.Context, plaintext, userAgent s
 }
 
 // issueNewInTx membuat token refresh baru di dalam transaksi yang sudah
-// berjalan. Dipakai oleh alur rotasi normal dan oleh alur recoveri (kasus 2a).
+// berjalan. Dipakai oleh alur rotasi normal dan oleh alur pemulihan (kasus 2a).
 // Tidak commit: caller yang memutuskan kapan COMMIT.
 func (s *Service) issueNewInTx(ctx context.Context, tx pgx.Tx, userID, familyID, userAgent string) (string, string, error) {
 	bytes := make([]byte, 32)

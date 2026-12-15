@@ -1121,13 +1121,13 @@ func TestRefresh_PenerusSudahDicabutLewatGrace_Pencurian(t *testing.T) {
 	}
 }
 
-// TestRefresh_BalasanHilang_RecoveriPenerusUmurCukup memverifikasi skenario
+// TestRefresh_BalasanHilang_PemulihanPenerusUmurCukup memverifikasi skenario
 // "balasan refresh hilang": server commit rotasi X->Y tapi Set-Cookie tidak
 // sampai ke browser, dan browser mengirim ulang X setelah penerus Y
 // berumur >= 2 detik. Cabang 2a harus ambil alih: Y dicabut, token
 // baru Z diterbitkan, dan Z menjadi pengganti X. Keluarga tetap
 // berisi tepat 1 token aktif.
-func TestRefresh_BalasanHilang_RecoveriPenerusUmurCukup(t *testing.T) {
+func TestRefresh_BalasanHilang_PemulihanPenerusUmurCukup(t *testing.T) {
 	h := serverLengkap(t)
 	pool := dbUji(t)
 	email := emailUnik("balasanhilang")
@@ -1360,7 +1360,7 @@ func TestRefresh_BalasanHilang_DeteksiPencurianTetapJalan(t *testing.T) {
 	}
 	rec = kirimDenganCookie(t, h, http.MethodPost, "/api/v1/auth/refresh", nil, "", []*http.Cookie{tokenX})
 	if rec.Code != http.StatusOK {
-		t.Fatalf("refresh X untuk recoveri: %s", rec.Body.String())
+		t.Fatalf("refresh X untuk pemulihan: %s", rec.Body.String())
 	}
 	_ = refreshCookieDariResponse(rec)
 
@@ -1815,7 +1815,7 @@ func TestRefresh_PenerusDicabut2a_LogReuseAda(t *testing.T) {
 	logBuf.Reset()
 	rec = kirimDenganCookie(t, h, http.MethodPost, "/api/v1/auth/refresh", nil, "", []*http.Cookie{tokenX})
 	if rec.Code != http.StatusOK {
-		t.Fatalf("refresh X untuk recoveri: %s", rec.Body.String())
+		t.Fatalf("refresh X untuk pemulihan: %s", rec.Body.String())
 	}
 	_ = refreshCookieDariResponse(rec)
 
@@ -1846,7 +1846,7 @@ func TestRefresh_PenerusDicabut2a_LogReuseAda(t *testing.T) {
 	}
 }
 
-// token penerus yang dicabut oleh cabang 2a (recoveri), ketika dikirim
+// token penerus yang dicabut oleh cabang 2a (pemulihan), ketika dikirim
 // lagi DALAM grace, langsung kena cabang 4 (tanpa penerus) -> 401
 // REFRESH_TOKEN_REUSED. Penerus tidak pernah dirotasi sendiri, jadi
 // replaced_by-nya NULL sejak dibuat, dan cabang 4 aktif tanpa peduli
@@ -1911,7 +1911,7 @@ func TestRefresh_PenerusDicabut2a_DalamGrace_Reuse(t *testing.T) {
 	// tetap NULL (Y tidak pernah dirotasi sendiri).
 	rec = kirimDenganCookie(t, h, http.MethodPost, "/api/v1/auth/refresh", nil, "", []*http.Cookie{tokenX})
 	if rec.Code != http.StatusOK {
-		t.Fatalf("refresh X untuk recoveri: %s", rec.Body.String())
+		t.Fatalf("refresh X untuk pemulihan: %s", rec.Body.String())
 	}
 	_ = refreshCookieDariResponse(rec)
 
@@ -2161,7 +2161,7 @@ func TestRefresh_UmurTokenDariJamDatabase(t *testing.T) {
 	})
 
 	// Kasus 2: sama seperti kasus 1, tapi Y dibuat 5 detik lalu. Y cukup
-	// umur -> recoveri: 200, Y dicabut, keluarga punya tepat satu token aktif.
+	// umur -> pemulihan: 200, Y dicabut, keluarga punya tepat satu token aktif.
 	t.Run("penerus cukup umur", func(t *testing.T) {
 		tokenX, idX, idY, familyID := siapkanKuluargaRefresh(t, h, pool, "jamdb-umur")
 
@@ -2187,7 +2187,7 @@ func TestRefresh_UmurTokenDariJamDatabase(t *testing.T) {
 			t.Fatalf("cek Y dicabut: %v", err)
 		}
 		if !yDicabut {
-			t.Error("Y harus dicabut oleh cabang recoveri")
+			t.Error("Y harus dicabut oleh cabang pemulihan")
 		}
 
 		var aktif int
