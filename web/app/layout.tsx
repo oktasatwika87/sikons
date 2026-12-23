@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import Providers from "@/components/Providers";
@@ -13,9 +13,16 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "SIKONS: Sistem Reservasi Konsultasi Dosen",
-  description: "Sistem reservasi konsultasi dosen secara online",
+  // Gambar pratinjau tautan butuh alamat lengkap, jadi domainnya harus
+  // diketahui waktu build.
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"
+  ),
+  title: { default: "SIKONS", template: "%s | SIKONS" },
+  description: "Reservasi konsultasi dosen tanpa bentrok jadwal.",
 };
+
+export const viewport: Viewport = { themeColor: "#F3F4F1" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

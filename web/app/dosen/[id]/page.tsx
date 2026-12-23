@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { JadwalDosen } from "@/components/lecturer/JadwalDosen";
 
-export const metadata: Metadata = { title: "Jadwal dosen | SIKONS" };
+export const metadata: Metadata = { title: "Jadwal dosen" };
 
 /**
  * /dosen/[id]: jadwal konsultasi satu dosen.

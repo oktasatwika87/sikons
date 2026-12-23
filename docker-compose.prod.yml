@@ -99,6 +99,7 @@ services:
         # Ditanam ke bundle browser saat build. Path relatif: browser
         # memanggil api di origin yang sama lewat Caddy.
         NEXT_PUBLIC_API_URL: /api/v1
+        NEXT_PUBLIC_SITE_URL: https://${DOMAIN:?DOMAIN wajib diisi di .env.prod}
     restart: unless-stopped
     cap_drop: [ALL]
     security_opt: ["no-new-privileges:true"]

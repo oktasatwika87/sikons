@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { HalamanBuku } from "@/components/agenda/HalamanBuku";
 import { TautanTombol } from "@/components/agenda/TautanTombol";
 
-export const metadata: Metadata = { title: "Halaman tidak ditemukan | SIKONS" };
+export const metadata: Metadata = { title: "Halaman tidak ditemukan" };
 
 export default function NotFound() {
   return (

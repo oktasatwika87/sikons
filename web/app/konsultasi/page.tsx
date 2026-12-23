@@ -4,7 +4,7 @@ import { KerangkaHalaman } from "@/components/agenda/KerangkaHalaman";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { DaftarKonsultasi } from "@/components/konsultasi/DaftarKonsultasi";
 
-export const metadata: Metadata = { title: "Konsultasi | SIKONS" };
+export const metadata: Metadata = { title: "Konsultasi" };
 
 export default function KonsultasiPage() {
   return (

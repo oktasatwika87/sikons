@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { FormMasuk } from "@/components/auth/FormMasuk";
 import { tujuanSetelahMasuk } from "@/lib/auth/tujuan";
 
-export const metadata: Metadata = { title: "Masuk | SIKONS" };
+export const metadata: Metadata = { title: "Masuk" };
 
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { next, terdaftar, sesi } = await searchParams;

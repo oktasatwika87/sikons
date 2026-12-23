@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { HalamanKetersediaan } from "@/components/availability/HalamanKetersediaan";
 
-export const metadata: Metadata = { title: "Ketersediaan | SIKONS" };
+export const metadata: Metadata = { title: "Ketersediaan" };
 
 export default function KetersediaanPage() {
   return (

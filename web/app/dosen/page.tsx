@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { KerangkaHalaman } from "@/components/agenda/KerangkaHalaman";
 import { LecturerList } from "@/components/lecturer/LecturerList";
 
-export const metadata: Metadata = { title: "Cari dosen | SIKONS" };
+export const metadata: Metadata = { title: "Cari dosen" };
 
 /**
  * /dosen: daftar dosen dengan filter + pagination.
