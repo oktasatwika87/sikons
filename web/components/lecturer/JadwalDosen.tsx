@@ -4,7 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { useReducedMotion } from "motion/react";
+import { AnimatePresence, useReducedMotion, type Variants } from "motion/react";
+import * as m from "motion/react-m";
 import {
   ChevronLeft,
   Clock,
@@ -45,6 +46,25 @@ const ID_PANEL = "jadwal-minggu";
 /** Waktu untuk melihat tinta menyebar sebelum formulirnya terbuka. */
 const JEDA_TINTA = 180;
 
+/**
+ * Gerak ganti minggu, seperti membalik halaman. `arah` 1 kalau maju dan -1
+ * kalau mundur: halaman lama keluar ke satu sisi, yang baru masuk dari sisi
+ * sebaliknya.
+ */
+const GERAK_MINGGU: Variants = {
+  masuk: (arah: number) => ({ opacity: 0, x: 24 * arah }),
+  diam: {
+    opacity: 1,
+    x: 0,
+    transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] },
+  },
+  keluar: (arah: number) => ({
+    opacity: 0,
+    x: -24 * arah,
+    transition: { duration: 0.16, ease: [0.4, 0, 1, 1] },
+  }),
+};
+
 /** Jadwal satu dosen, mingguan, tempat mahasiswa memilih jam konsultasi. */
 export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
   const { auth } = useAuth();
@@ -55,6 +75,7 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
   const peran = auth.status === "authenticated" ? auth.user?.role : undefined;
 
   const [kunciMinggu, setKunciMinggu] = useState<string | null>(null);
+  const [arah, setArah] = useState(1);
   const [dipilih, setDipilih] = useState<JamDipilih | null>(null);
   const [formulirTerbuka, setFormulirTerbuka] = useState(false);
   const [bentrok, setBentrok] = useState<string | null>(null);
@@ -150,6 +171,13 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
     minggu?.[0];
   const bolehPesan = peran !== "lecturer" && peran !== "admin";
 
+  const gantiMinggu = (kunci: string) => {
+    if (!tampil || kunci === tampil.kunci) return;
+    // Kuncinya YYYY-MM-DD, jadi urutan teksnya sama dengan urutan tanggal.
+    setArah(kunci > tampil.kunci ? 1 : -1);
+    setKunciMinggu(kunci);
+  };
+
   return (
     <>
       <TautanBalik />
@@ -201,7 +229,7 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
             label="Pilih minggu"
             idPanel={ID_PANEL}
             nilai={tampil.kunci}
-            onGanti={setKunciMinggu}
+            onGanti={gantiMinggu}
             tab={minggu.map((m) => ({
               id: m.kunci,
               label: m.label,
@@ -217,20 +245,31 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
             aria-labelledby={idTab(ID_PANEL, tampil.kunci)}
           >
             <div className="j-bingkai">
-              {tampil.baris.length > 0 ? (
-                <HalamanMinggu
-                  minggu={tampil}
-                  dipilih={dipilih}
-                  bolehPesan={bolehPesan}
-                  onPilih={pilihJam}
-                />
-              ) : (
-                <MingguKosong
-                  minggu={tampil}
-                  semua={minggu}
-                  onPindah={setKunciMinggu}
-                />
-              )}
+              <AnimatePresence mode="wait" initial={false} custom={arah}>
+                <m.div
+                  key={tampil.kunci}
+                  custom={arah}
+                  variants={GERAK_MINGGU}
+                  initial="masuk"
+                  animate="diam"
+                  exit="keluar"
+                >
+                  {tampil.baris.length > 0 ? (
+                    <HalamanMinggu
+                      minggu={tampil}
+                      dipilih={dipilih}
+                      bolehPesan={bolehPesan}
+                      onPilih={pilihJam}
+                    />
+                  ) : (
+                    <MingguKosong
+                      minggu={tampil}
+                      semua={minggu}
+                      onPindah={gantiMinggu}
+                    />
+                  )}
+                </m.div>
+              </AnimatePresence>
             </div>
             <Legenda bolehPesan={bolehPesan} mahasiswa={peran === "student"} />
           </section>
