@@ -45,7 +45,7 @@
   .f-input[aria-invalid="true"]:focus-visible { box-shadow: 0 0 0 3px rgba(168,50,45,.22); }
   .f-sandi { position: relative; }
   .f-sandi .f-input { padding-right: 52px; }
-  .f-mata { position: absolute; right: 4px; top: 50%; margin-top: -20px; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--tinta2); cursor: pointer; }
+  .f-mata { position: absolute; right: 4px; top: 50%; margin-top: -22px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 6px; background: transparent; color: var(--tinta2); cursor: pointer; }
   .f-mata:focus-visible { outline: 2px solid var(--papan); outline-offset: -2px; }
   .f-salah { display: flex; gap: 6px; align-items: center; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--bata); }
   .f-salah .ic { width: 16px; height: 16px; }
@@ -126,7 +126,7 @@
   .b .f-input[aria-invalid="true"] { border-bottom-color: var(--bata); }
   .b .f-input[aria-invalid="true"]:focus-visible { box-shadow: 0 1.5px 0 var(--bata); }
   .b .f-sandi .f-input { padding-right: 44px; }
-  .b .f-mata { right: -6px; }
+  .b .f-mata { right: -8px; }
   .b .f-btn { margin-top: 6px; }
   .b-dua { display: grid; grid-template-columns: minmax(0, 1fr) 140px; gap: 20px; }
   .b-tautan { margin-top: 20px; }
@@ -489,6 +489,13 @@
     .g-tab::-webkit-scrollbar { display: none; }
   }
 
+  .g-inisial { flex: none; }
+  .g-orang-teks { white-space: nowrap; }
+  @media (min-width: 761px) and (max-width: 900px) {
+    .g-merek span { display: none; }
+    .g-bar-isi { gap: 28px; }
+  }
+
   /* Kolom jadwal di tablet terlalu sempit untuk cap dan keterangan. Warnanya
      sudah cukup membedakan, dan pembaca layar tetap dapat aria-label. */
   @media (min-width: 761px) and (max-width: 1040px) {
@@ -545,7 +552,6 @@
     .d-isi { padding-left: 4px; }
     .d-baris > :last-child { grid-column: 2; justify-self: start; margin-left: 4px; }
     .d-sekarang { padding-left: 10px; }
-    .d-tindak-aksi .tombol-kecil { height: 44px; }
   }
 
   /* Ketersediaan */
@@ -590,7 +596,7 @@
     .t-hari-nama { padding-left: 10px; font-size: 13px; }
     .t-penjelas, .t-libur { padding-left: 74px; }
     .t-ringkasan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .t-segmen button, .t-aksi .tombol-kecil { height: 44px; }
+    .t-segmen button { height: 44px; }
   }
 
   /* Akun dan 404 */
@@ -647,6 +653,9 @@
   .g-tenang .putar, .g-garis .putar, .g-batal .putar { border-color: var(--garis); border-top-color: currentColor; }
   .tombol-pas { width: auto; height: 48px; padding: 0 20px; }
   .tombol-kecil { height: 36px; padding: 0 12px; font-size: 14px; }
+  @media (max-width: 760px) {
+    .tombol-kecil { height: 44px; }
+  }
   .lencana-hari-ini { display: inline-block; padding: 0 6px; border-radius: 4px; background: var(--papan-muda); color: var(--papan-tua); font-size: 12px; line-height: 18px; font-weight: 700; }
   .kerangka { display: block; border-radius: 4px; background: var(--garis); animation: napas 1400ms ease-in-out infinite; }
   .lewati { position: absolute; left: 8px; top: -48px; z-index: 50; padding: 8px 12px; border-radius: 4px; background: var(--papan); color: #fff; font-weight: 700; }

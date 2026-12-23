@@ -1,191 +1,143 @@
 /**
- * Screenshot test untuk verifikasi layout responsive.
+ * Memotret semua halaman di beberapa lebar layar, sekaligus mencari masalah
+ * tata letak yang gampang luput: halaman yang bisa digeser ke samping, tombol
+ * yang terlalu kecil untuk jari, dan judul utama yang tidak tepat satu.
  *
  * Pakai: npx tsx e2e/responsive-screenshots.ts
- * Butuh: next dev (port 3000) sedang berjalan.
- *
- * Menghasilkan screenshot ke /tmp/sikons-screenshots/ untuk verify:
- * - Tidak ada horizontal scroll
- * - Layout berubah (tabel -> kartu di mobile)
- * - Elemen penting hadir (tombol Batalkan, dll.)
- *
- * Jalankan saat setup awal atau saat ada perubahan CSS besar.
+ * Butuh: API dan web sedang jalan, dan `make demo-reset` sudah dijalankan.
+ * Hasil: /tmp/sikons-screenshots/
  */
-import { chromium } from "@playwright/test";
+import { chromium, type Page } from "@playwright/test";
 
-const BASE_URL = "http://localhost:3000";
+const BASE_URL = process.env.E2E_BASE_URL ?? "http://localhost:3000";
 const OUTPUT_DIR = "/tmp/sikons-screenshots";
+const LEBAR = [390, 768, 1024, 1440];
+const LEBAR_HP = 760;
+const TARGET_SENTUH = 44;
 
-// Viewports yang diuji
-const VIEWPORTS = [
-  { name: "mobile", width: 375, height: 667 },
-  { name: "tablet", width: 768, height: 1024 },
-];
+type Akun = "Mahasiswa" | "Dosen" | null;
 
-// Halaman yang diuji
-const PAGES = [
-  { name: "konsultasi", path: "/konsultasi", needsAuth: true },
-  { name: "dosen-detail", path: "/dosen/1", needsAuth: false },
-  { name: "ketersediaan", path: "/ketersediaan", needsAuth: true },
-];
-
-async function loginAsStudent(page: any) {
-  // Intercept /auth/me untuk mock user
-  await page.route("**/api/v1/auth/me", route => {
-    route.fulfill({
-      json: {
-        user: {
-          id: "student-1",
-          email: "budi@ui.ac.id",
-          full_name: "Budi Santoso",
-          role: "student",
-          is_active: true,
-          created_at: new Date().toISOString(),
-        },
-      },
-      headers: { "Content-Type": "application/json" },
-    });
-  });
-
-  // Intercept /bookings
-  await page.route("**/api/v1/bookings**", route => {
-    route.fulfill({
-      json: {
-        bookings: [
-          {
-            id: "booking-1",
-            status: "confirmed",
-            topic: "Bimbingan Skripsi",
-            description: "Diskusi progress skripsi",
-            created_at: new Date().toISOString(),
-            lecturer_note: null,
-            slot: {
-              id: "slot-1",
-              start_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000).toISOString(),
-              end_at: new Date(Date.now() + 2 * 24 * 60 * 60 * 1000 + 30 * 60 * 1000).toISOString(),
-            },
-            lecturer: {
-              id: "lecturer-1",
-              full_name: "Dr. Ahmad Wijaya",
-              department: "Informatika",
-            },
-          },
-        ],
-        page: 1,
-        per_page: 20,
-        total: 1,
-      },
-      headers: { "Content-Type": "application/json" },
-    });
-  });
+interface Halaman {
+  nama: string;
+  akun: Akun;
+  alamat: string;
+  /** Langkah tambahan sebelum difoto. */
+  siapkan?: (page: Page) => Promise<void>;
 }
 
-async function loginAsLecturer(page: any) {
-  // Intercept /auth/me untuk mock user
-  await page.route("**/api/v1/auth/me", route => {
-    route.fulfill({
-      json: {
-        user: {
-          id: "lecturer-1",
-          email: "ahmad@ui.ac.id",
-          full_name: "Dr. Ahmad Wijaya",
-          role: "lecturer",
-          is_active: true,
-          created_at: new Date().toISOString(),
-        },
-      },
-      headers: { "Content-Type": "application/json" },
-    });
-  });
-
-  // Intercept /availability
-  await page.route("**/api/v1/availability**", route => {
-    route.fulfill({
-      json: { rules: [], exceptions: [] },
-      headers: { "Content-Type": "application/json" },
-    });
-  });
+async function bukaJadwal(page: Page) {
+  await page.getByRole("link", { name: /Budi/ }).first().click();
+  await page.waitForURL(/\/dosen\/.+/);
+  await page.locator(".j-jam").first().waitFor();
 }
 
-async function run() {
-  const browser = await chromium.launch({ headless: true });
+const HALAMAN: Halaman[] = [
+  { nama: "masuk", akun: null, alamat: "/login" },
+  { nama: "daftar", akun: null, alamat: "/register" },
+  { nama: "cari-dosen", akun: null, alamat: "/dosen" },
+  { nama: "tidak-ditemukan", akun: null, alamat: "/alamat-yang-tidak-ada" },
+  {
+    nama: "jadwal",
+    akun: "Mahasiswa",
+    alamat: "/dosen",
+    siapkan: bukaJadwal,
+  },
+  {
+    nama: "lembar-pesan",
+    akun: "Mahasiswa",
+    alamat: "/dosen",
+    siapkan: async (page) => {
+      await bukaJadwal(page);
+      await page.locator("button.j-jam:enabled").last().click();
+    },
+  },
+  { nama: "konsultasi", akun: "Mahasiswa", alamat: "/konsultasi?status=all" },
+  { nama: "akun", akun: "Mahasiswa", alamat: "/akun" },
+  { nama: "dashboard", akun: "Dosen", alamat: "/dashboard" },
+  { nama: "ketersediaan", akun: "Dosen", alamat: "/ketersediaan" },
+  { nama: "konsultasi-dosen", akun: "Dosen", alamat: "/konsultasi?status=all" },
+];
 
-  for (const vp of VIEWPORTS) {
-    console.log(`\n=== Viewport: ${vp.name} (${vp.width}x${vp.height}) ===`);
+async function masuk(page: Page, akun: Exclude<Akun, null>) {
+  await page.goto(`${BASE_URL}/login`);
+  await page.getByRole("button", { name: new RegExp(`^${akun}`) }).click();
+  await page.getByRole("button", { name: "Masuk", exact: true }).click();
+  await page.waitForURL(/\/(dosen|dashboard)$/);
+}
 
-    // Test sebagai student
-    const studentContext = await browser.newContext({
-      viewport: { width: vp.width, height: vp.height },
-    });
-    const studentPage = await studentContext.newPage();
-    await loginAsStudent(studentPage);
+/** Masalah tata letak di halaman yang sedang terbuka. */
+async function periksa(page: Page, lebar: number): Promise<string[]> {
+  return page.evaluate(
+    ({ hp, target }) => {
+      const masalah: string[] = [];
+      const meluber = document.documentElement.scrollWidth - innerWidth;
+      if (meluber > 0) masalah.push(`bisa digeser ke samping ${meluber}px`);
 
-    for (const pg of PAGES) {
-      if (!pg.needsAuth) continue;
+      const judul = document.querySelectorAll("h1").length;
+      if (judul !== 1) masalah.push(`h1 ada ${judul}`);
 
-      console.log(`  [student] ${pg.name}...`);
-      try {
-        await studentPage.goto(`${BASE_URL}${pg.path}`, { waitUntil: "networkidle", timeout: 30000 });
-        await studentPage.waitForTimeout(1000);
-
-        const filename = `${OUTPUT_DIR}/${pg.name}-${vp.name}-student.png`;
-        await studentPage.screenshot({ path: filename, fullPage: false });
-
-        // Get page info
-        const hasHorizontalScroll = await studentPage.evaluate(() => {
-          return document.documentElement.scrollWidth > document.documentElement.clientWidth;
-        });
-        const tables = await studentPage.$$eval("table", t => t.length);
-        const cards = await studentPage.$$eval("[class*='card']", c => c.length);
-        const hasBatalButton = await studentPage.$("button.text-destructive") !== null;
-
-        console.log(`    Screenshot: ${filename}`);
-        console.log(`    Tables: ${tables}, Cards: ${cards}`);
-        console.log(`    Horizontal scroll: ${hasHorizontalScroll ? "YES (BAD)" : "No (GOOD)"}`);
-        console.log(`    Batalkan button: ${hasBatalButton ? "Present (GOOD)" : "Not found"}`);
-
-      } catch (e: any) {
-        console.log(`    ERROR: ${e.message}`);
+      if (hp) {
+        // Tautan di tengah kalimat memang setinggi barisnya.
+        for (const el of document.querySelectorAll<HTMLElement>(
+          "button, select, input, nav a"
+        )) {
+          const { width, height } = el.getBoundingClientRect();
+          if (height === 0 || el.closest("[inert]")) continue;
+          if (height < target - 0.5 || width < target - 0.5) {
+            const nama = el.getAttribute("aria-label") ?? el.textContent;
+            masalah.push(
+              `terlalu kecil ${Math.round(width)}x${Math.round(height)}: ${nama}`
+            );
+          }
+        }
       }
-    }
-    await studentContext.close();
+      return masalah;
+    },
+    { hp: lebar <= LEBAR_HP, target: TARGET_SENTUH }
+  );
+}
 
-    // Test sebagai lecturer
-    const lecturerContext = await browser.newContext({
-      viewport: { width: vp.width, height: vp.height },
-    });
-    const lecturerPage = await lecturerContext.newPage();
-    await loginAsLecturer(lecturerPage);
+async function main() {
+  const browser = await chromium.launch();
+  let jumlahMasalah = 0;
 
-    // Ketersediaan hanya untuk lecturer
-    const pg = PAGES.find(p => p.path === "/ketersediaan")!;
-    console.log(`  [lecturer] ${pg.name}...`);
-    try {
-      await lecturerPage.goto(`${BASE_URL}${pg.path}`, { waitUntil: "networkidle", timeout: 30000 });
-      await lecturerPage.waitForTimeout(1000);
-
-      const filename = `${OUTPUT_DIR}/${pg.name}-${vp.name}-lecturer.png`;
-      await lecturerPage.screenshot({ path: filename, fullPage: false });
-
-      const hasHorizontalScroll = await lecturerPage.evaluate(() => {
-        return document.documentElement.scrollWidth > document.documentElement.clientWidth;
+  for (const lebar of LEBAR) {
+    for (const akun of [null, "Mahasiswa", "Dosen"] as const) {
+      const context = await browser.newContext({
+        viewport: { width: lebar, height: 900 },
+        reducedMotion: "reduce",
       });
-      const forms = await lecturerPage.$$eval("form", f => f.length);
-      const inputs = await lecturerPage.$$eval("input", i => i.length);
+      const page = await context.newPage();
+      if (akun) await masuk(page, akun);
 
-      console.log(`    Screenshot: ${filename}`);
-      console.log(`    Forms: ${forms}, Inputs: ${inputs}`);
-      console.log(`    Horizontal scroll: ${hasHorizontalScroll ? "YES (BAD)" : "No (GOOD)"}`);
-
-    } catch (e: any) {
-      console.log(`    ERROR: ${e.message}`);
+      for (const h of HALAMAN.filter((x) => x.akun === akun)) {
+        await page.goto(`${BASE_URL}${h.alamat}`);
+        // Halaman dimuat beruntun, jadi batas refresh per IP bisa kena dan
+        // aplikasinya menunggu dulu sebelum sesinya pulih.
+        if (akun) {
+          await page
+            .locator('header a[href="/akun"]')
+            .waitFor({ timeout: 90_000 });
+        }
+        await page.waitForLoadState("networkidle");
+        await h.siapkan?.(page);
+        await page.waitForTimeout(400);
+        await page.screenshot({
+          path: `${OUTPUT_DIR}/${h.nama}-${lebar}.png`,
+          fullPage: h.nama !== "lembar-pesan",
+        });
+        for (const m of await periksa(page, lebar)) {
+          jumlahMasalah++;
+          console.log(`${h.nama} ${lebar}: ${m}`);
+        }
+      }
+      await context.close();
     }
-    await lecturerContext.close();
   }
 
   await browser.close();
-  console.log(`\nScreenshots saved to ${OUTPUT_DIR}`);
-  console.log("Files:", (await import("fs")).readdirSync(OUTPUT_DIR).join(", "));
+  console.log(`Selesai, ${jumlahMasalah} masalah. Gambar di ${OUTPUT_DIR}`);
+  if (jumlahMasalah > 0) process.exitCode = 1;
 }
 
-run().catch(console.error);
+main();

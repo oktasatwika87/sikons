@@ -48,6 +48,9 @@ export function TabPembatas({
   const daftar = useRef<HTMLDivElement>(null);
   const tombol = useRef(new Map<string, HTMLButtonElement>());
 
+  // Angka di tab datang belakangan dan menggeser posisi tab di kanannya.
+  const isiTab = tab.map((t) => `${t.label}${t.jumlah}`).join();
+
   // Di HP tabnya bisa digeser. Yang terpilih selalu dibawa ke tengah.
   useEffect(() => {
     const wadah = daftar.current;
@@ -55,7 +58,7 @@ export function TabPembatas({
     if (!wadah || !aktif) return;
     wadah.scrollLeft =
       aktif.offsetLeft - (wadah.clientWidth - aktif.offsetWidth) / 2;
-  }, [nilai]);
+  }, [nilai, isiTab]);
 
   const tekan = (e: KeyboardEvent<HTMLDivElement>) => {
     const kini = tab.findIndex((t) => t.id === nilai);
