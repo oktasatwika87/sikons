@@ -25,6 +25,9 @@ import {
   formatWallClockTimeRange,
   formatDateRange,
   isSameJakartaDay,
+  formatRentangSingkat,
+  formatTanggalPanjang,
+  namaHariSingkat,
 } from "@/lib/date";
 
 describe("lib/date: konversi zona Asia/Jakarta", () => {
@@ -286,5 +289,39 @@ describe("isSameJakartaDay", () => {
   it("Date object vs string -> tetap bekerja", () => {
     const date = new Date("2026-09-11T00:00:00+07:00");
     expect(isSameJakartaDay(date, "2026-09-10T17:00:00Z")).toBe(true);
+  });
+});
+
+describe("formatRentangSingkat", () => {
+  const SEKARANG = new Date("2026-12-02T10:00:00+07:00");
+  const rentang = (awal: string, akhir: string, sekarang = SEKARANG) =>
+    formatRentangSingkat(`${awal}T00:00:00+07:00`, `${akhir}T00:00:00+07:00`, sekarang);
+
+  it("tahun berjalan tidak ditulis", () => {
+    expect(rentang("2026-12-07", "2026-12-13")).toBe("7 - 13 Des");
+    expect(rentang("2026-11-30", "2026-12-06")).toBe("30 Nov - 6 Des");
+  });
+
+  it("beda tahun -> dua-duanya ditulis", () => {
+    expect(rentang("2026-12-28", "2027-01-03")).toBe("28 Des 2026 - 3 Jan 2027");
+  });
+
+  it("tahun berjalan dihitung di WIB, bukan UTC", () => {
+    // 31 Des 2026 17:30 UTC sudah 1 Jan 2027 di WIB.
+    const tahunBaru = new Date("2026-12-31T17:30:00Z");
+    expect(rentang("2027-01-04", "2027-01-10", tahunBaru)).toBe("4 - 10 Jan");
+    expect(rentang("2026-12-07", "2026-12-13", tahunBaru)).toBe("7 - 13 Des 2026");
+  });
+});
+
+describe("nama hari singkat dan tanggal panjang", () => {
+  it("namaHariSingkat ikut hari di WIB", () => {
+    // 16:59 UTC masih Rabu, semenit kemudian sudah Kamis di WIB.
+    expect(namaHariSingkat("2026-12-02T16:59:00Z")).toBe("Rab");
+    expect(namaHariSingkat("2026-12-02T17:00:00Z")).toBe("Kam");
+  });
+
+  it("formatTanggalPanjang menulis bulannya lengkap", () => {
+    expect(formatTanggalPanjang("2026-12-02T17:00:00Z")).toBe("3 Desember 2026");
   });
 });
