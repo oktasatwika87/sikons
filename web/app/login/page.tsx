@@ -1,12 +1,12 @@
-import { Suspense } from "react";
-import { LoginForm } from "@/components/auth/LoginForm";
+import type { Metadata } from "next";
+import { FormMasuk } from "@/components/auth/FormMasuk";
+import { tujuanSetelahMasuk } from "@/lib/auth/tujuan";
 
-export default function LoginPage() {
+export const metadata: Metadata = { title: "Masuk | SIKONS" };
+
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const { next, terdaftar } = await searchParams;
   return (
-    <div className="flex min-h-[80vh] items-center justify-center px-4">
-      <Suspense fallback={<div className="text-muted-foreground">Memuat…</div>}>
-        <LoginForm />
-      </Suspense>
-    </div>
+    <FormMasuk tujuan={tujuanSetelahMasuk(next)} terdaftar={terdaftar === "1"} />
   );
 }

@@ -29,10 +29,10 @@ export function Isian({ label, nomor, salah, bantuan, children }: IsianProps) {
 
   return (
     <div className="f-isian">
-      <label className="f-label" htmlFor={id}>
+      <span className="f-label">
         {nomor !== undefined && <i aria-hidden="true">{nomor}</i>}
-        {label}
-      </label>
+        <label htmlFor={id}>{label}</label>
+      </span>
       {children({
         id,
         "aria-invalid": salah ? true : undefined,

@@ -1,9 +1,15 @@
 import { z } from "zod";
 
 /** Email wajib "@": sesuai validasi backend (strings.Contains). */
+const email = z
+  .string()
+  .trim()
+  .min(1, "Email belum diisi.")
+  .includes("@", { message: "Email belum benar." });
+
 export const loginSchema = z.object({
-  email: z.string().min(1, "Email wajib diisi"),
-  password: z.string().min(1, "Kata sandi wajib diisi"),
+  email,
+  password: z.string().min(1, "Kata sandi belum diisi."),
 });
 
 export type LoginValues = z.infer<typeof loginSchema>;
