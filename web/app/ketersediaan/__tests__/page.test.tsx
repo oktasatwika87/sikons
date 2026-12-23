@@ -6,7 +6,7 @@
  * 2. ATURAN_BENTROK -> pesan spesifik
  */
 import { describe, expect, it, beforeAll, afterEach, afterAll, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent } from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
@@ -65,13 +65,11 @@ function emptyExceptionsHandler() {
   });
 }
 
-/** QueryClient untuk test. */
-const queryClient = new QueryClient({
-  defaultOptions: { queries: { retry: false } },
-});
-
 /** Render halaman dengan provider. */
 function renderPage() {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
   return render(
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
@@ -79,6 +77,11 @@ function renderPage() {
       </AuthProvider>
     </QueryClientProvider>
   );
+}
+
+/** Angka "Konsultasi dibatalkan" di panel ringkasan. */
+function jumlahDibatalkan(): HTMLElement {
+  return screen.getByText("Konsultasi dibatalkan").nextElementSibling as HTMLElement;
 }
 
 describe("/ketersediaan page", () => {
@@ -92,8 +95,12 @@ describe("/ketersediaan page", () => {
     renderPage();
 
     await waitFor(() => {
-      expect(screen.getByText("Jadwal Rutin")).toBeInTheDocument();
-      expect(screen.getByText("Pengecualian")).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Jadwal rutin" })
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole("heading", { name: "Pengecualian" })
+      ).toBeInTheDocument();
     });
   });
 
@@ -142,28 +149,23 @@ describe("/ketersediaan page", () => {
 
     // Klik tombol tambah aturan
     const addButton = await waitFor(() =>
-      screen.getByRole("button", { name: "Tambah Aturan" })
+      screen.getByRole("button", { name: "Tambah aturan" })
     );
     await userEvent.click(addButton);
 
     // Submit form
     const submitButton = await waitFor(() =>
-      screen.getByRole("button", { name: "Simpan" })
+      screen.getByRole("button", { name: "Simpan aturan" })
     );
     await userEvent.click(submitButton);
 
     // Summary panel harus muncul dengan bookings_cancelled
-    await waitFor(() => {
-      expect(
-        screen.getByText("Booking dibatalkan", { exact: true })
-      ).toBeInTheDocument();
-    });
+    await waitFor(() => expect(jumlahDibatalkan()).toHaveTextContent("2"));
 
-    // Penekanan visual: cari badge dengan text bookings_cancelled
-    const badge = await waitFor(() =>
-      screen.getByText((content) => content.includes("2") && content.includes("booking dibatalkan"))
+    // Penekanan visual: spanduk peringatan di bawah angkanya
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Mahasiswa terkait mungkin perlu Anda kabari langsung."
     );
-    expect(badge).toBeInTheDocument();
   });
 
   it("summary panel appears with bookings_cancelled > 0 after ending rule", async () => {
@@ -221,24 +223,21 @@ describe("/ketersediaan page", () => {
 
     renderPage();
 
-    // Klik tombol "Akhiri" pertama di daftar aturan
-    const endButtons = await waitFor(() =>
-      screen.getAllByRole("button", { name: "Akhiri" })
+    // Klik tombol "Akhiri" di baris aturannya
+    await userEvent.click(
+      await screen.findByRole("button", {
+        name: "Akhiri jadwal Senin 09:00 - 12:00",
+      })
     );
-    await userEvent.click(endButtons[0]);
 
-    // Konfirmasi di dialog: tombol "Akhiri" di dalam dialog (yang kedua)
-    const confirmButtons = await waitFor(() =>
-      screen.getAllByRole("button", { name: "Akhiri" })
+    // Konfirmasi di dialog
+    const dialog = await screen.findByRole("alertdialog");
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Akhiri jadwal" })
     );
-    await userEvent.click(confirmButtons[1]);
 
     // Summary panel harus muncul dengan bookings_cancelled
-    await waitFor(() => {
-      expect(
-        screen.getByText("Booking dibatalkan", { exact: true })
-      ).toBeInTheDocument();
-    });
+    await waitFor(() => expect(jumlahDibatalkan()).toHaveTextContent("1"));
   });
 
   it("ATURAN_BENTROK -> shows specific error message", async () => {
@@ -263,13 +262,13 @@ describe("/ketersediaan page", () => {
 
     // Klik tombol tambah aturan
     const addButton = await waitFor(() =>
-      screen.getByRole("button", { name: "Tambah Aturan" })
+      screen.getByRole("button", { name: "Tambah aturan" })
     );
     await userEvent.click(addButton);
 
     // Submit form (default values already filled)
     const submitButton = await waitFor(() =>
-      screen.getByRole("button", { name: "Simpan" })
+      screen.getByRole("button", { name: "Simpan aturan" })
     );
     await userEvent.click(submitButton);
 
@@ -327,24 +326,22 @@ describe("/ketersediaan page", () => {
     renderPage();
 
     const addButton = await waitFor(() =>
-      screen.getByRole("button", { name: "Tambah Aturan" })
+      screen.getByRole("button", { name: "Tambah aturan" })
     );
     await userEvent.click(addButton);
 
     const submitButton = await waitFor(() =>
-      screen.getByRole("button", { name: "Simpan" })
+      screen.getByRole("button", { name: "Simpan aturan" })
     );
     await userEvent.click(submitButton);
 
-    // Summary panel harus muncul tapi tanpa destructive badge
-    await waitFor(() => {
-      expect(screen.getByText("Jadwal diperbarui")).toBeInTheDocument();
-    });
-
-    // Tidak ada destructive badge dengan "booking dibatalkan"
-    const destructiveBadge = screen.queryByText((content) =>
-      content.includes("booking dibatalkan")
-    );
-    expect(destructiveBadge).not.toBeInTheDocument();
+    // Summary panel harus muncul tapi tanpa spanduk peringatan
+    expect(
+      await screen.findByRole("heading", {
+        name: "Aturan Senin 09:00 - 12:00 disimpan",
+      })
+    ).toBeInTheDocument();
+    expect(jumlahDibatalkan()).toHaveTextContent("0");
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

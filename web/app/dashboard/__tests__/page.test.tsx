@@ -59,7 +59,7 @@ interface Rekaman {
 
 function setupHandlers(): Rekaman {
   const rekaman: Rekaman = { completeBodies: [] };
-  // Booking yang sudah lewat 1 jam: masuk bucket "Perlu Ditindaklanjuti".
+  // Booking yang sudah lewat 1 jam: masuk bagian "Perlu ditindaklanjuti".
   let confirmed = [buatBooking("b1", "Bimbingan skripsi", -JAM)];
 
   server.use(
@@ -127,15 +127,15 @@ describe("/dashboard: tandai selesai", () => {
     renderDashboard();
 
     await screen.findByText("Bimbingan skripsi");
-    await user.click(screen.getByRole("button", { name: "Tandai Selesai" }));
+    await user.click(screen.getByRole("button", { name: /^Tandai selesai: Budi Santoso/ }));
 
     const dialog = await screen.findByRole("dialog");
     await user.type(
-      within(dialog).getByLabelText("Catatan (opsional)"),
+      within(dialog).getByLabelText("Catatan konsultasi (opsional)"),
       "Perlu revisi bab 2"
     );
-    expect(within(dialog).getByText("18/2000 karakter")).toBeInTheDocument();
-    await user.click(within(dialog).getByRole("button", { name: "Simpan" }));
+    expect(within(dialog).getByText("18 dari 2000 karakter")).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Simpan dan tandai selesai" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(rekaman.completeBodies).toEqual([{ lecturer_note: "Perlu revisi bab 2" }]);
@@ -150,9 +150,9 @@ describe("/dashboard: tandai selesai", () => {
     renderDashboard();
 
     await screen.findByText("Bimbingan skripsi");
-    await user.click(screen.getByRole("button", { name: "Tandai Selesai" }));
+    await user.click(screen.getByRole("button", { name: /^Tandai selesai: Budi Santoso/ }));
     const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Simpan" }));
+    await user.click(within(dialog).getByRole("button", { name: "Simpan dan tandai selesai" }));
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(rekaman.completeBodies).toEqual([{}]);
@@ -166,12 +166,12 @@ describe("/dashboard: tidak hadir", () => {
     renderDashboard();
 
     await screen.findByText("Bimbingan skripsi");
-    await user.click(screen.getByRole("button", { name: "Tidak Hadir" }));
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Ya, Tidak Hadir" }));
+    await user.click(screen.getByRole("button", { name: /^Tidak hadir: Budi Santoso/ }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(within(dialog).getByRole("button", { name: "Tandai tidak hadir" }));
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Booking ini sudah difinalisasi."
+      "Sesi ini sudah ditandai."
     );
   });
 });

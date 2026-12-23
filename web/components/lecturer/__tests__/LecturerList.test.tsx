@@ -5,7 +5,7 @@
  * parameter URL (department, q, page) sampai utuh ke query string backend.
  *
  * next/navigation di-mock dengan vi.mock karena useSearchParams/useRouter
- * bukan layer HTTP: pola yang sama dengan LoginForm.test.tsx.
+ * bukan layer HTTP: pola yang sama dengan FormMasuk.test.tsx.
  */
 import { type ReactNode } from "react";
 import { describe, expect, it, beforeAll, afterEach, afterAll, vi } from "vitest";

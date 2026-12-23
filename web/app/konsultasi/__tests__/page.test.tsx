@@ -28,9 +28,13 @@ const mockRouter = {
   refresh: vi.fn(),
 };
 
+// Tab yang terbuka ditentukan ?status= di URL. Tanpa itu, tab Terjadwal.
+let mockSearchParams = new URLSearchParams();
+
 vi.mock("next/navigation", () => ({
   useRouter: () => mockRouter,
   usePathname: () => "/konsultasi",
+  useSearchParams: () => mockSearchParams,
 }));
 
 export const BASE_URL = "http://localhost:8080/api/v1";
@@ -42,6 +46,7 @@ beforeAll(() => server.listen({ onUnhandledRequest: "error" }));
 afterEach(() => {
   server.resetHandlers();
   resetBookingStore();
+  mockSearchParams = new URLSearchParams();
   vi.clearAllMocks();
 });
 afterAll(() => server.close());
@@ -102,7 +107,8 @@ const MOCK_BOOKINGS = [
 
 // Test setup helper
 
-function renderAsRole(role: "student" | "lecturer") {
+function renderAsRole(role: "student" | "lecturer", status?: string) {
+  if (status) mockSearchParams = new URLSearchParams({ status });
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -152,12 +158,12 @@ describe("Halaman /konsultasi: percabangan per role", () => {
     renderAsRole("student");
 
     await waitFor(() => {
-      // Nama dosen harus muncul (2x: mobile card + desktop table)
       expect(screen.getAllByText("Dr. Ahmad Wijaya").length).toBeGreaterThan(0);
     });
 
-    // Tidak boleh lihat NIM mahasiswa sendiri
-    expect(screen.queryByText("2206123456")).not.toBeInTheDocument();
+    // Tidak boleh lihat NIM mahasiswa sendiri. Pakai regex karena di halaman
+    // tulisannya "NIM 2206123456", teks persis angkanya saja selalu lolos.
+    expect(screen.queryByText(/2206123456/)).not.toBeInTheDocument();
   });
 
   it("mahasiswa MELIHAT tombol Batalkan untuk booking confirmed", async () => {
@@ -167,15 +173,14 @@ describe("Halaman /konsultasi: percabangan per role", () => {
       expect(screen.getAllByText("Bimbingan Skripsi").length).toBeGreaterThan(0);
     });
 
-    // Tombol Batalkan harus muncul untuk booking confirmed (ada di mobile atau
-    // desktop). Nama persis, karena /batalkan/i juga cocok dengan tombol filter
-    // "Dibatalkan" yang selalu ada, jadi assertion lama selalu lolos.
-    const batalButtons = screen.getAllByRole("button", { name: "Batalkan" });
-    expect(batalButtons.length).toBeGreaterThan(0);
+    // Label tombolnya menyebut jadwal konsultasi yang dibatalkan.
+    expect(
+      screen.getByRole("button", { name: /^Batalkan konsultasi / })
+    ).toBeEnabled();
   });
 
   it("mahasiswa TIDAK melihat catatan dosen (lecturer_note)", async () => {
-    renderAsRole("student");
+    renderAsRole("student", "completed");
 
     await waitFor(() => {
       expect(screen.getAllByText("Konsultasi Proposal").length).toBeGreaterThan(0);
@@ -193,11 +198,11 @@ describe("Halaman /konsultasi: percabangan per role", () => {
     });
 
     // NIM mahasiswa harus muncul untuk dosen
-    expect(screen.getAllByText("2206123456").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("NIM 2206123456").length).toBeGreaterThan(0);
   });
 
   it("dosen MELIHAT catatan dosen (lecturer_note) untuk baris completed", async () => {
-    renderAsRole("lecturer");
+    renderAsRole("lecturer", "completed");
 
     await waitFor(() => {
       expect(screen.getAllByText("Konsultasi Proposal").length).toBeGreaterThan(0);
@@ -214,14 +219,13 @@ describe("Halaman /konsultasi: percabangan per role", () => {
       expect(screen.getAllByText("Bimbingan Skripsi").length).toBeGreaterThan(0);
     });
 
-    // Tombol Batalkan booking tidak boleh muncul untuk dosen. Nama persis
-    // supaya tombol filter "Dibatalkan" tidak ikut terhitung.
-    expect(screen.queryAllByRole("button", { name: "Batalkan" })).toHaveLength(0);
+    // Tombol Batalkan tidak boleh muncul untuk dosen, apa pun lanjutan labelnya.
+    expect(screen.queryAllByRole("button", { name: /^Batalkan/ })).toHaveLength(0);
   });
 });
 
 describe("Halaman /konsultasi: pembatalan", () => {
-  it("pembatalan yang ditolak backend menampilkan pesannya di dialog", async () => {
+  it("pembatalan yang ditolak backend menampilkan sebabnya di dialog", async () => {
     renderAsRole("student");
     server.use(
       http.patch(`${BASE_URL}/bookings/:id/cancel`, () =>
@@ -229,10 +233,10 @@ describe("Halaman /konsultasi: pembatalan", () => {
           {
             error: {
               code: "CANCEL_TOO_LATE",
-              message: "Pembatalan hanya bisa sampai 2 jam sebelum sesi.",
+              message: "Pembatalan wajib minimal 3 jam sebelum jadwal",
             },
           },
-          { status: 409 }
+          { status: 422 }
         )
       )
     );
@@ -241,17 +245,19 @@ describe("Halaman /konsultasi: pembatalan", () => {
     await waitFor(() => {
       expect(screen.getAllByText("Bimbingan Skripsi").length).toBeGreaterThan(0);
     });
-    // Nama persis "Batalkan": regex /batalkan/i juga kena tombol filter
-    // "Dibatalkan".
-    await user.click(screen.getAllByRole("button", { name: "Batalkan" })[0]);
+    await user.click(
+      screen.getByRole("button", { name: /^Batalkan konsultasi / })
+    );
 
-    const dialog = await screen.findByRole("dialog");
-    await user.click(within(dialog).getByRole("button", { name: "Batalkan" }));
+    const dialog = await screen.findByRole("alertdialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Batalkan konsultasi" })
+    );
 
     expect(await within(dialog).findByRole("alert")).toHaveTextContent(
-      "Pembatalan hanya bisa sampai 2 jam sebelum sesi."
+      "Sudah kurang dari 3 jam sebelum sesi, konsultasi ini tidak bisa dibatalkan lagi."
     );
     // Dialog tetap terbuka supaya pesan bisa dibaca.
-    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(screen.getByRole("alertdialog")).toBeInTheDocument();
   });
 });

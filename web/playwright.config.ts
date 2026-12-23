@@ -34,6 +34,8 @@ export default defineConfig({
     baseURL: "http://localhost:3000",
     trace: "retain-on-failure",
     timezoneId: "Asia/Jakarta",
+    // Tanpa animasi, supaya tidak ada klik ke elemen yang masih bergerak.
+    contextOptions: { reducedMotion: "reduce" },
   },
 
   // projects: hanya chromium, seperti instruksi M7b-1.
