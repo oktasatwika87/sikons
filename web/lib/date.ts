@@ -276,6 +276,39 @@ export function formatDateRange(
 }
 
 /**
+ * Sama dengan `formatDateRange`, tapi tahunnya dibuang kalau rentangnya ada di
+ * tahun berjalan. Dipakai di tempat sempit seperti tab minggu.
+ *
+ *   "19 - 25 Okt", "26 Okt - 1 Nov", "28 Des 2026 - 3 Jan 2027"
+ */
+export function formatRentangSingkat(
+  awal: string | Date,
+  akhir: string | Date,
+  sekarang: Date
+): string {
+  const teks = formatDateRange(awal, akhir);
+  const tahunIni = jakartaDateKey(sekarang).slice(0, 4);
+  const samaTahun = [awal, akhir].every((t) =>
+    jakartaDateKey(t).startsWith(tahunIni)
+  );
+  return samaTahun ? teks.replace(` ${tahunIni}`, "") : teks;
+}
+
+/** Nama hari singkat "Sen" .. "Min" di zona Asia/Jakarta. */
+export function namaHariSingkat(value: string | Date): string {
+  return formatInTimeZone(parseRFC3339(value), TIMEZONE, "EEE", {
+    locale: localeId,
+  });
+}
+
+/** Tanggal tanpa tahun "Senin, 26 Oktober" di zona Asia/Jakarta. */
+export function formatTanggalBulanPanjang(value: string | Date): string {
+  return formatInTimeZone(parseRFC3339(value), TIMEZONE, "EEEE, d MMMM", {
+    locale: localeId,
+  });
+}
+
+/**
  * Cek apakah `reference` ada di minggu yang LEBIH AWAL dari minggu ini.
  * Dipakai untuk menonaktifkan tombol "prev" bila minggu sebelumnya seluruhnya
  * sudah lewat dari "hari ini" Asia/Jakarta.

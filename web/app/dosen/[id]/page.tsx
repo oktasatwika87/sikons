@@ -1,25 +1,17 @@
-import { Suspense } from "react";
-import { LecturerDetail } from "@/components/lecturer/LecturerDetail";
+import type { Metadata } from "next";
+import { JadwalDosen } from "@/components/lecturer/JadwalDosen";
+
+export const metadata: Metadata = { title: "Jadwal dosen | SIKONS" };
 
 /**
- * /dosen/[id]: detail dosen + kalender slot mingguan (read-only).
+ * /dosen/[id]: jadwal konsultasi satu dosen.
  *
- * [id] adalah UUID dosen. Validasi format dilakukan di sisi server dengan
- * Postgres (invalid UUID -> 404 NotFound).
+ * [id] adalah UUID dosen. Yang memeriksa bentuknya server: id yang salah
+ * dibalas 404 dan tampil sebagai "Dosen tidak ditemukan".
  */
 export default async function DosenDetailPage({
   params,
 }: PageProps<"/dosen/[id]">) {
   const { id } = await params;
-  return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-5xl text-muted-foreground">
-          Memuat…
-        </div>
-      }
-    >
-      <LecturerDetail lecturerId={id} />
-    </Suspense>
-  );
+  return <JadwalDosen key={id} lecturerId={id} />;
 }

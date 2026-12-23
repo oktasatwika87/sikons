@@ -179,7 +179,7 @@
   .g-wadah { width: 100%; max-width: 1184px; margin: 0 auto; padding: 40px 32px 64px; flex: 1; }
   .g-kepala { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 32px; }
   .g-judul { font-size: 36px; line-height: 40px; font-weight: 800; letter-spacing: -.02em; }
-  .g-ringkas { margin-top: 10px; max-width: 620px; font-size: 18px; line-height: 28px; color: var(--tinta2); }
+  .g-ringkas { margin-top: 10px; max-width: 620px; text-wrap: pretty; font-size: 18px; line-height: 28px; color: var(--tinta2); }
   .g-ringkas b { color: var(--tinta); font-weight: 700; }
   .g-pesan { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 20px; border-radius: 4px; background: var(--papan); color: #fff; font-weight: 700; text-decoration: none; transition: background 160ms ease, transform 90ms ease; }
   .g-pesan:active { transform: scale(.97); }
@@ -279,9 +279,8 @@
     .g-ringkas { font-size: 16px; line-height: 24px; }
     .g-kepala { margin-bottom: 24px; }
     .g-pesan { width: 100%; justify-content: center; }
-    .g-tab { padding-left: 0; overflow-x: auto; scrollbar-width: none; margin-right: -16px; padding-right: 16px; scroll-padding-left: 16px; }
-    .g-tab::-webkit-scrollbar { display: none; }
-    .g-tab button { flex: none; padding: 0 12px; font-size: 14px; }
+    .g-tab { padding-left: 0; margin-right: -16px; padding-right: 16px; scroll-padding-left: 16px; }
+    .g-tab button { padding: 0 12px; font-size: 14px; }
     .g-buku::before { left: 56px; }
     .g-kolom { display: none; }
     .g-baris { grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "tgl jam" "tgl topik" "tgl kaki"; column-gap: 14px; row-gap: 10px; padding: 14px 14px 14px 0; }
@@ -341,7 +340,7 @@
   .j-bln { display: none; }
   .j-kepala-hari b { font-size: 28px; line-height: 30px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
   .j-kepala-hari i { position: absolute; top: 12px; right: 10px; padding: 0 6px; border-radius: 4px; background: var(--papan-muda); color: var(--papan-tua); font-style: normal; font-size: 12px; line-height: 18px; font-weight: 700; }
-  .j-hari.ini .j-kepala-hari::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--papan); }
+  .j-hari.ini .j-kepala-hari::before { content: ''; position: absolute; left: 0; right: 0; bottom: -3px; height: 4px; background: var(--papan); }
   .j-hari.ini .j-kepala-hari b { color: var(--papan); }
   .j-hari.tanpa { background: repeating-linear-gradient(135deg, transparent 0 7px, rgba(30,33,36,.07) 7px 8px); }
   .j-hari.tanpa .j-kepala-hari { padding: 12px 8px 10px; }
@@ -361,6 +360,7 @@
   .j-jam:not([disabled]):active .j-kotak { transform: scale(.97); }
   .j-jam.dipilih .j-kotak { border-style: solid; border-color: var(--papan); background: var(--papan); color: #fff; }
   .j-jam.dipilih .j-tinta { animation: tinta 220ms var(--ease-enter) both; }
+  .j-jam:disabled { cursor: default; }
   .j-jam.terisi { cursor: not-allowed; }
   .j-jam.terisi .j-kotak { border-color: transparent; background: repeating-linear-gradient(135deg, var(--lembar2) 0 6px, rgba(30,33,36,.12) 6px 7px); }
   .j-jam.terisi .j-waktu { color: var(--pudar); text-decoration: line-through; text-decoration-thickness: 1.5px; }
@@ -479,6 +479,20 @@
     .j-lembar-kaki { flex-direction: column-reverse; padding: 12px 16px 16px; }
     .j-lembar-kaki > * { width: 100%; }
     .j-lembar-kaki .f-btn { width: 100%; }
+  }
+
+  /* Tab yang tidak muat digeser ke samping. Jarak 4px di atas dan bawah
+     memberi tempat untuk tab yang diturunkan dan garis fokusnya. */
+  .g-tab button { flex: none; white-space: nowrap; }
+  @media (max-width: 1040px) {
+    .g-tab { overflow-x: auto; scrollbar-width: none; padding-top: 4px; padding-bottom: 4px; margin-bottom: -6px; }
+    .g-tab::-webkit-scrollbar { display: none; }
+  }
+
+  /* Kolom jadwal di tablet terlalu sempit untuk cap dan keterangan. Warnanya
+     sudah cukup membedakan, dan pembaca layar tetap dapat aria-label. */
+  @media (min-width: 761px) and (max-width: 1040px) {
+    .j-ket-sel, .j-jam .cap, .j-kepala-hari i { display: none; }
   }
 
   /* Daftar dosen */
