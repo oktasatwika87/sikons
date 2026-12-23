@@ -500,6 +500,54 @@
   .g-topik-teks { overflow-wrap: anywhere; }
   .g-topik .f-kecil { margin-top: -6px; }
 
+  /* Dashboard dosen */
+  .g-buku.tanpa-margin::before { display: none; }
+  .g-buku.tanpa-margin .g-kosong { padding-left: 16px; }
+  .d-dasbor { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 32px 28px; align-items: start; }
+  .d-kolom { display: flex; flex-direction: column; gap: 36px; min-width: 0; }
+  .d-judul-bagian { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .d-judul-bagian h2 { display: flex; align-items: center; gap: 8px; font-size: 20px; line-height: 28px; font-weight: 700; }
+  .d-judul-bagian p { font-size: 13px; line-height: 18px; color: var(--tinta2); }
+  .d-baris { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 20px; align-items: start; min-height: 64px; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--garis); }
+  .d-jam { padding-left: 16px; font-size: 15px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .d-isi { padding-left: 14px; min-width: 0; }
+  .d-orang { font-size: 15px; line-height: 20px; font-weight: 600; }
+  .d-orang small { font-size: 13px; font-weight: 500; color: var(--tinta2); font-variant-numeric: tabular-nums; }
+  .d-topik { font-size: 14px; line-height: 20px; color: var(--tinta2); overflow-wrap: anywhere; }
+  .d-sekarang { display: flex; align-items: center; gap: 10px; height: 36px; padding-left: 16px; color: var(--papan); font-size: 13px; line-height: 18px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .d-sekarang span { position: relative; z-index: 2; padding-right: 10px; margin-right: -10px; background: #fff; }
+  .g-dialog .d-orang { color: var(--tinta); }
+  .d-sekarang::after { content: ''; flex: 1; height: 2px; background: var(--papan); }
+  .d-tindak { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-bottom: 1px solid var(--garis); }
+  .d-tindak-aksi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 36px; }
+  .d-tindak-aksi .paraf { width: 84px; height: 32px; }
+  .d-beres { display: flex; align-items: center; gap: 8px; padding: 20px 16px; font-size: 15px; line-height: 20px; color: var(--tinta2); }
+  .d-beres .ic { color: var(--papan); }
+  .d-hitung { display: inline-flex; overflow: hidden; padding: 0 8px; border-radius: 4px; background: var(--oranye-bg); color: var(--oranye-fg); font-size: 13px; line-height: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .gulir { display: inline-block; }
+  .gulir.turun { animation: gulirTurun 320ms var(--ease-enter) both; }
+  @keyframes gulirTurun { from { transform: translateY(-60%); opacity: 0; } to { transform: none; opacity: 1; } }
+  @media (min-width: 761px) {
+    /* Kolomnya cuma separuh halaman, jadi susunannya sama dengan tablet. */
+    .d-dasbor .g-baris { grid-template-columns: 96px 112px minmax(0, 1fr) auto; padding-right: 16px; }
+    .d-dasbor .g-baris .g-dosen, .d-dasbor .g-ujung { display: none; }
+    .d-dasbor .g-topik::before { content: attr(data-dosen); font-size: 14px; line-height: 20px; font-weight: 600; color: var(--tinta2); }
+    .d-dasbor .g-topik { gap: 4px; }
+    .d-dasbor .g-topik .f-kecil { margin-top: 0; }
+  }
+  @media (max-width: 1023px) {
+    .d-dasbor { grid-template-columns: minmax(0, 1fr); }
+    .d-samping { order: -1; }
+  }
+  @media (max-width: 760px) {
+    .d-baris { grid-template-columns: 56px minmax(0, 1fr); column-gap: 14px; row-gap: 8px; padding: 14px 14px 14px 0; }
+    .d-jam { padding-left: 10px; }
+    .d-isi { padding-left: 4px; }
+    .d-baris > :last-child { grid-column: 2; justify-self: start; margin-left: 4px; }
+    .d-sekarang { padding-left: 10px; }
+    .d-tindak-aksi .tombol-kecil { height: 44px; }
+  }
+
   /* Daftar dosen */
   .f-input::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
   .k-baris { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 20px; align-items: center; min-height: 72px; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--garis); transition: background 160ms ease; }

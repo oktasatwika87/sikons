@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useApiFetch } from "@/hooks/useApiFetch";
 import { toTypedError, type TypedError } from "@/lib/api/errors";
 import type { BookingResponse, CompleteBookingRequest } from "@/lib/api/types";
@@ -16,9 +16,9 @@ const COMPLETE_CODES = {
   BOOKING_ALREADY_FINALIZED: "already_finalized",
 } as const;
 
+/** Tandai sesi selesai. Muat ulang daftarnya diurus useGerakBaris. */
 export function useCompleteBooking() {
   const fetchWithRetry = useApiFetch();
-  const queryClient = useQueryClient();
 
   return useMutation<BookingResponse, CompleteBookingError, { bookingId: string; lecturerNote?: string }>({
     mutationFn: async ({ bookingId, lecturerNote }) => {
@@ -34,9 +34,6 @@ export function useCompleteBooking() {
       } catch (err) {
         throw toTypedError(err, COMPLETE_CODES);
       }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["bookings"] });
     },
   });
 }

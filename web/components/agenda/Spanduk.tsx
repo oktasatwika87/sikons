@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Check, CircleAlert, Info, TriangleAlert, X } from "lucide-react";
+import { Check, CircleAlert, Info, TriangleAlert, X, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type VarianSpanduk = "galat" | "ok" | "awas" | "info";
@@ -14,6 +14,8 @@ const GAYA = {
 interface SpandukProps {
   varian: VarianSpanduk;
   judul?: string;
+  /** Pengganti ikon bawaan. */
+  ikon?: LucideIcon;
   onTutup?: () => void;
   className?: string;
   children: ReactNode;
@@ -23,11 +25,13 @@ interface SpandukProps {
 export function Spanduk({
   varian,
   judul,
+  ikon,
   onTutup,
   className,
   children,
 }: SpandukProps) {
-  const { kelas, Ikon, peran } = GAYA[varian];
+  const { kelas, peran } = GAYA[varian];
+  const Ikon = ikon ?? GAYA[varian].Ikon;
   return (
     <div className={cn("f-pesan", kelas, className)} role={peran}>
       <Ikon className="ic" strokeWidth={1.75} aria-hidden="true" />
