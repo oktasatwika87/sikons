@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { KerangkaHalaman } from "@/components/agenda/KerangkaHalaman";
 import { useAuth } from "@/lib/auth/AuthContext";
 
 /**
@@ -31,10 +32,5 @@ export function RoleRedirect() {
     }
   }, [auth.status, auth.user, router]);
 
-  // Tampilkan loading singkat selagi redirect
-  return (
-    <div className="flex flex-1 items-center justify-center">
-      <p className="text-muted-foreground">Memuat…</p>
-    </div>
-  );
+  return <KerangkaHalaman />;
 }

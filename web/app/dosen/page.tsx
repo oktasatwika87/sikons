@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { Kerangka } from "@/components/agenda/Kerangka";
+import { KerangkaHalaman } from "@/components/agenda/KerangkaHalaman";
 import { LecturerList } from "@/components/lecturer/LecturerList";
 
 export const metadata: Metadata = { title: "Cari dosen | SIKONS" };
@@ -13,7 +13,7 @@ export const metadata: Metadata = { title: "Cari dosen | SIKONS" };
  */
 export default function DosenPage() {
   return (
-    <Suspense fallback={<Kerangka lebar={240} tinggi={40} />}>
+    <Suspense fallback={<KerangkaHalaman />}>
       <LecturerList />
     </Suspense>
   );

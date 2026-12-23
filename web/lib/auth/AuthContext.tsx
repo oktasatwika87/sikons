@@ -26,6 +26,8 @@ export interface AuthState {
   status: "loading" | "anonymous" | "authenticated";
   /** True kalau pengguna sendiri yang menekan Keluar, bukan karena sesinya habis. */
   keluarSendiri?: boolean;
+  /** True kalau tadinya sudah masuk, lalu sesinya tidak bisa diperpanjang. */
+  sesiHabis?: boolean;
 }
 
 interface AuthContextValue {
@@ -117,12 +119,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   /** Set state jadi anonymous tanpa error: halaman publik tidak boleh error. */
   const setAnonymous = useCallback(() => {
-    setAuth({
+    setAuth((prev) => ({
       user: null,
       accessToken: null,
       expiresAt: null,
       status: "anonymous",
-    });
+      keluarSendiri: prev.keluarSendiri,
+      sesiHabis: prev.sesiHabis || prev.status === "authenticated",
+    }));
   }, []);
 
   /**

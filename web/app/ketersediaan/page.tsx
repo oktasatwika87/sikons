@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Ketersediaan | SIKONS" };
 
 export default function KetersediaanPage() {
   return (
-    <RequireAuth>
+    <RequireAuth peran={["lecturer"]}>
       <HalamanKetersediaan />
     </RequireAuth>
   );

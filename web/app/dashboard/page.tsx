@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Dashboard | SIKONS" };
 
 export default function DashboardPage() {
   return (
-    <RequireAuth>
+    <RequireAuth peran={["lecturer"]}>
       <DasborDosen />
     </RequireAuth>
   );

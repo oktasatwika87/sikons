@@ -1,8 +1,12 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { AuthProvider } from "@/lib/auth/AuthContext";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  QueryClient,
+  QueryClientProvider,
+  useQueryClient,
+} from "@tanstack/react-query";
+import { AuthProvider, useAuth } from "@/lib/auth/AuthContext";
 import { GerakProvider } from "@/components/agenda/GerakProvider";
 import { KerangkaAplikasi } from "@/components/agenda/KerangkaAplikasi";
 
@@ -40,9 +44,31 @@ export default function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <GerakProvider>
         <AuthProvider>
+          <BuangDataAkun />
           <KerangkaAplikasi>{children}</KerangkaAplikasi>
         </AuthProvider>
       </GerakProvider>
     </QueryClientProvider>
   );
+}
+
+/** Awalan key untuk data yang hanya boleh dilihat pemilik akunnya. */
+const DATA_AKUN = ["bookings", "availability-rules", "availability-exceptions"];
+
+/**
+ * Buang data akun dari cache begitu sesinya kosong, supaya tidak terlihat oleh
+ * yang masuk berikutnya di browser yang sama.
+ */
+function BuangDataAkun() {
+  const queryClient = useQueryClient();
+  const { auth } = useAuth();
+
+  useEffect(() => {
+    if (auth.status !== "anonymous") return;
+    for (const kunci of DATA_AKUN) {
+      queryClient.removeQueries({ queryKey: [kunci] });
+    }
+  }, [auth.status, queryClient]);
+
+  return null;
 }

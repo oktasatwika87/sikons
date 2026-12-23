@@ -104,6 +104,13 @@ export function formatJakartaDate(value: string | Date): string {
   });
 }
 
+/** Tanggal lengkap tanpa nama hari, "2 September 2026". */
+export function formatTanggalPanjang(value: string | Date): string {
+  return formatInTimeZone(parseRFC3339(value), TIMEZONE, "d MMMM yyyy", {
+    locale: localeId,
+  });
+}
+
 /**
  * Nama hari "Senin" .. "Minggu" untuk header kolom kalender.
  * Input adalah Date UTC; output selalu nama hari di zona Asia/Jakarta.

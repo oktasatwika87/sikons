@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Kerangka } from "@/components/agenda/Kerangka";
+import { KerangkaHalaman } from "@/components/agenda/KerangkaHalaman";
 import { RoleRedirect } from "@/components/auth/RoleRedirect";
 import { useAuth } from "@/lib/auth/AuthContext";
 
@@ -19,5 +19,5 @@ export default function Home() {
   }, [auth.status, router]);
 
   if (auth.status === "authenticated") return <RoleRedirect />;
-  return <Kerangka lebar={240} tinggi={40} />;
+  return <KerangkaHalaman />;
 }

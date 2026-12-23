@@ -593,6 +593,21 @@
     .t-segmen button, .t-aksi .tombol-kecil { height: 44px; }
   }
 
+  /* Akun dan 404 */
+  .g-inisial.besar { width: 56px; height: 56px; flex: none; font-size: 18px; }
+  .a-data { display: grid; grid-template-columns: 160px minmax(0, 1fr); border-top: 1px solid var(--garis); }
+  .a-data dt, .a-data dd { padding: 12px 0; border-bottom: 1px solid var(--garis); font-size: 15px; line-height: 20px; }
+  .a-data dt { color: var(--tinta2); }
+  .a-data dd { font-weight: 600; overflow-wrap: anywhere; }
+  .a-nyasar { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 40px 24px 40px 122px; }
+  .a-nyasar > b { font-size: 44px; line-height: 48px; font-weight: 800; color: var(--pudar); }
+  .a-nyasar h1 { font-size: 24px; line-height: 32px; font-weight: 800; }
+  .a-nyasar p { max-width: 460px; margin-bottom: 8px; color: var(--tinta2); }
+  @media (max-width: 760px) {
+    .a-data { grid-template-columns: 124px minmax(0, 1fr); }
+    .a-nyasar { padding: 32px 16px 32px 74px; }
+  }
+
   /* Daftar dosen */
   .f-input::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
   .k-baris { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 20px; align-items: center; min-height: 72px; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--garis); transition: background 160ms ease; }

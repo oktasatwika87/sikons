@@ -18,6 +18,8 @@ interface FormMasukProps {
   tujuan: string;
   /** True kalau baru saja selesai mendaftar. */
   terdaftar?: boolean;
+  /** True kalau dilempar ke sini karena sesinya habis. */
+  sesiBerakhir?: boolean;
 }
 
 function pesanGalat(err: unknown): string {
@@ -29,7 +31,11 @@ function pesanGalat(err: unknown): string {
   return "Belum bisa masuk. Periksa koneksi lalu coba lagi.";
 }
 
-export function FormMasuk({ tujuan, terdaftar = false }: FormMasukProps) {
+export function FormMasuk({
+  tujuan,
+  terdaftar = false,
+  sesiBerakhir = false,
+}: FormMasukProps) {
   const { login } = useAuth();
   const form = useRef<HTMLFormElement>(null);
   const [nilai, setNilai] = useState({ email: "", password: "" });
@@ -111,6 +117,11 @@ export function FormMasuk({ tujuan, terdaftar = false }: FormMasukProps) {
         {terdaftar && !galat && (
           <Spanduk varian="ok">
             Pendaftaran berhasil. Silakan masuk dengan akun barumu.
+          </Spanduk>
+        )}
+        {sesiBerakhir && !galat && (
+          <Spanduk varian="info">
+            Sesi kamu sudah berakhir. Masuk lagi untuk melanjutkan.
           </Spanduk>
         )}
         {galat && <Spanduk varian="galat">{galat}</Spanduk>}
