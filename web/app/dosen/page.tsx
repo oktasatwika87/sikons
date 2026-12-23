@@ -1,5 +1,9 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
+import { Kerangka } from "@/components/agenda/Kerangka";
 import { LecturerList } from "@/components/lecturer/LecturerList";
+
+export const metadata: Metadata = { title: "Cari dosen | SIKONS" };
 
 /**
  * /dosen: daftar dosen dengan filter + pagination.
@@ -9,13 +13,7 @@ import { LecturerList } from "@/components/lecturer/LecturerList";
  */
 export default function DosenPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="mx-auto max-w-4xl text-muted-foreground">
-          Memuat…
-        </div>
-      }
-    >
+    <Suspense fallback={<Kerangka lebar={240} tinggi={40} />}>
       <LecturerList />
     </Suspense>
   );

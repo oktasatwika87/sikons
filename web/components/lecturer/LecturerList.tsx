@@ -1,22 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import { ChevronDown, Search } from "lucide-react";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useApiFetch } from "@/hooks/useApiFetch";
 import { useDebouncedValue } from "@/hooks/useDebouncedValue";
-import type { LecturerListResponse } from "@/lib/api/types";
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Button } from "@/components/ui/button";
+import type { Lecturer, LecturerListResponse } from "@/lib/api/types";
+import { GagalMuat } from "@/components/agenda/GagalMuat";
+import { HalamanBuku } from "@/components/agenda/HalamanBuku";
+import { Isian } from "@/components/agenda/Isian";
+import { KepalaHalaman } from "@/components/agenda/KepalaHalaman";
+import { Kerangka } from "@/components/agenda/Kerangka";
+import { KosongBuku } from "@/components/agenda/KosongBuku";
+import { PindahHalaman } from "@/components/agenda/PindahHalaman";
+import { TautanTombol } from "@/components/agenda/TautanTombol";
+import { Tombol } from "@/components/agenda/Tombol";
 import { DEPARTMENTS } from "@/components/lecturer/departments";
+import { inisial } from "@/lib/inisial";
 
 /**
  * Halaman daftar dosen: list + filter + pagination.
@@ -46,13 +47,16 @@ export function LecturerList() {
   // state lokal dari perubahan eksternal (URL): tanpa setState di dalam
   // useEffect, yang merupakan anti-pattern di React 19.
   const [qInput, setQInput] = useState(q);
+  const qDebounced = useDebouncedValue(qInput, 350).trim();
+
+  // Isian cuma ditimpa kalau q di URL berubah dari luar, misalnya tombol Back.
+  // Kalau perubahannya dari ketikan sendiri, huruf yang diketik sambil
+  // menunggu URL berganti jangan sampai hilang.
   const [lastSyncedQ, setLastSyncedQ] = useState(q);
   if (q !== lastSyncedQ) {
     setLastSyncedQ(q);
-    setQInput(q);
+    if (q !== qDebounced) setQInput(q);
   }
-
-  const qDebounced = useDebouncedValue(qInput, 350);
 
   // Debounced q -> URL (reset halaman ke 1).
   useEffect(() => {
@@ -104,131 +108,187 @@ export function LecturerList() {
     placeholderData: keepPreviousData,
   });
 
-  return (
-    <div className="mx-auto max-w-4xl">
-      <header className="mb-6">
-        <h1 className="text-2xl/[30px] font-extrabold md:text-3xl/9">Cari Dosen</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Pilih dosen untuk melihat jadwal konsultasi yang tersedia.
-        </p>
-      </header>
+  const data = query.data;
+  const tersaring = q !== "" || department !== "";
+  const hapusPencarian = () => updateUrl({ q: null, department: null, page: null });
 
-      <Card className="mb-6">
-        <CardHeader>
-          <CardTitle>Filter</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="grid gap-2">
-              <Label htmlFor="filter-q">Nama</Label>
-              <Input
-                id="filter-q"
-                type="text"
-                value={qInput}
-                onChange={(e) => setQInput(e.target.value)}
-                placeholder="Cari berdasarkan nama…"
-                disabled={query.isFetching}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="filter-department">Jurusan</Label>
-              <select
-                id="filter-department"
-                value={department}
-                onChange={(e) => handleDepartmentChange(e.target.value)}
-                disabled={query.isFetching}
-                className="flex h-9 w-full rounded-lg border border-input bg-background px-3 py-1 text-base shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50"
-              >
-                <option value="">Semua jurusan</option>
-                {DEPARTMENTS.map((d) => (
-                  <option key={d} value={d}>
-                    {d}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+  return (
+    <>
+      <KepalaHalaman
+        judul="Cari dosen"
+        ringkas="Pilih dosen untuk melihat jam yang masih kosong."
+      />
+
+      <div className="f-garis mb-6 flex flex-wrap items-end gap-x-6 gap-y-4">
+        <div className="w-full sm:w-72">
+          <Isian label="Nama dosen">
+            {(atribut) => (
+              <div className="relative">
+                <Search
+                  className="ic pointer-events-none absolute top-3 left-0 text-muted-foreground"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+                <input
+                  {...atribut}
+                  className="f-input pl-8"
+                  type="search"
+                  value={qInput}
+                  onChange={(e) => setQInput(e.target.value)}
+                  placeholder="Budi Santoso"
+                />
+              </div>
+            )}
+          </Isian>
+        </div>
+        <div className="w-full sm:w-56">
+          <Isian label="Jurusan">
+            {(atribut) => (
+              <div className="relative">
+                <select
+                  {...atribut}
+                  className="f-input cursor-pointer appearance-none pr-8"
+                  value={department}
+                  onChange={(e) => handleDepartmentChange(e.target.value)}
+                >
+                  <option value="">Semua jurusan</option>
+                  {DEPARTMENTS.map((d) => (
+                    <option key={d} value={d}>
+                      {d}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown
+                  className="ic pointer-events-none absolute top-3 right-0 text-muted-foreground"
+                  strokeWidth={1.75}
+                  aria-hidden="true"
+                />
+              </div>
+            )}
+          </Isian>
+        </div>
+        <p className="f-kecil angka sm:ml-auto sm:pb-3" aria-live="polite">
+          {data && !query.isError && `${data.total} dosen${tersaring ? " cocok" : ""}`}
+        </p>
+      </div>
 
       {query.isError ? (
-        <div className="rounded-lg border border-destructive bg-destructive-muted px-4 py-6 text-center text-sm text-destructive">
-          Gagal memuat daftar dosen. Coba segarkan halaman.
-        </div>
-      ) : query.data && query.data.lecturers.length === 0 ? (
-        <div className="rounded-lg border border-border px-4 py-12 text-center text-sm text-muted-foreground">
-          Tidak ada dosen yang cocok dengan filter saat ini.
-        </div>
+        <GagalMuat onCoba={() => query.refetch()} />
       ) : (
-        <>
-          <div className="grid gap-3">
-            {query.data?.lecturers.map((lecturer) => (
-              <Link
-                key={lecturer.id}
-                href={`/dosen/${lecturer.id}`}
-                className="block rounded-lg border border-border bg-card p-4 transition-colors hover:bg-muted/50"
-              >
-                <div className="flex flex-col gap-1">
-                  <h2 className="text-base font-bold">{lecturer.full_name}</h2>
-                  <p className="text-sm text-muted-foreground">
-                    {lecturer.department}
-                    {lecturer.room ? ` · ${lecturer.room}` : ""}
-                  </p>
-                  {lecturer.bio && (
-                    <p className="mt-1 line-clamp-2 text-sm text-muted-foreground">
-                      {lecturer.bio}
-                    </p>
-                  )}
-                </div>
-              </Link>
-            ))}
-            {query.isLoading && (
-              <>
-                {[0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className="h-20 animate-pulse rounded-lg border border-border bg-muted/30"
-                  />
-                ))}
-              </>
-            )}
-          </div>
-
-          {query.data && query.data.total > query.data.per_page && (
-            <div className="mt-6 flex items-center justify-between">
-              <p className="text-sm text-muted-foreground">
-                Halaman {query.data.page} dari{" "}
-                {Math.ceil(query.data.total / query.data.per_page)}
-                {" "}({query.data.total} dosen)
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handlePageChange(page - 1)}
-                  disabled={page <= 1 || query.isFetching}
-                  type="button"
-                >
-                  Sebelumnya
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handlePageChange(page + 1)}
-                  disabled={
-                    page >=
-                      Math.ceil(query.data.total / query.data.per_page) ||
-                    query.isFetching
-                  }
-                  type="button"
-                >
-                  Berikutnya
-                </Button>
-              </div>
-            </div>
+        <HalamanBuku aria-label="Daftar dosen" aria-busy={query.isFetching}>
+          {!data ? (
+            <BarisMemuat />
+          ) : data.lecturers.length > 0 ? (
+            <ul>
+              {data.lecturers.map((dosen) => (
+                <BarisDosen key={dosen.id} dosen={dosen} />
+              ))}
+            </ul>
+          ) : (
+            <TidakAda
+              q={q}
+              department={department}
+              page={page}
+              onHapus={hapusPencarian}
+            />
           )}
-        </>
+          <div className="g-sisa" aria-hidden="true" />
+          <div className="g-sisa" aria-hidden="true" />
+        </HalamanBuku>
       )}
+
+      {data && !query.isError && (
+        <PindahHalaman
+          label="Halaman daftar dosen"
+          halaman={page}
+          totalHalaman={Math.ceil(data.total / data.per_page)}
+          onPindah={handlePageChange}
+        />
+      )}
+    </>
+  );
+}
+
+function BarisDosen({ dosen }: { dosen: Lecturer }) {
+  return (
+    <li className="k-baris">
+      <span className="g-inisial" aria-hidden="true">
+        {inisial(dosen.full_name)}
+      </span>
+      <div>
+        <h2 className="k-nama">{dosen.full_name}</h2>
+        <p className="f-kecil">
+          {[dosen.department, dosen.room].filter(Boolean).join(", ")}
+        </p>
+      </div>
+      <TautanTombol
+        varian="garis"
+        kecil
+        href={`/dosen/${dosen.id}`}
+        aria-label={`Lihat jadwal ${dosen.full_name}`}
+      >
+        Lihat jadwal
+      </TautanTombol>
+    </li>
+  );
+}
+
+function BarisMemuat() {
+  return [0, 1, 2].map((i) => (
+    <div className="k-baris" key={i}>
+      <span className="justify-self-center">
+        <Kerangka lebar={38} tinggi={38} />
+      </span>
+      <div className="grid gap-2">
+        <Kerangka lebar={200} />
+        <Kerangka lebar={140} tinggi={16} />
+      </div>
     </div>
+  ));
+}
+
+interface TidakAdaProps {
+  q: string;
+  department: string;
+  page: number;
+  onHapus: () => void;
+}
+
+function TidakAda({ q, department, page, onHapus }: TidakAdaProps) {
+  // Nomor halaman di URL bisa saja melewati halaman terakhir.
+  if (page > 1) {
+    return (
+      <KosongBuku
+        judul="Halaman ini kosong"
+        aksi={
+          <Tombol varian="tenang" kecil className="mt-3" onClick={onHapus}>
+            Lihat semua dosen
+          </Tombol>
+        }
+      >
+        Tidak ada dosen di halaman {page}.
+      </KosongBuku>
+    );
+  }
+  if (!q && !department) {
+    return (
+      <KosongBuku judul="Belum ada dosen">
+        Dosen akan muncul di sini setelah akunnya disiapkan admin.
+      </KosongBuku>
+    );
+  }
+  return (
+    <KosongBuku
+      judul={
+        q ? `Tidak ada dosen bernama “${q}”` : "Belum ada dosen di jurusan ini"
+      }
+      aksi={
+        <Tombol varian="tenang" kecil className="mt-3" onClick={onHapus}>
+          Hapus pencarian
+        </Tombol>
+      }
+    >
+      Periksa ejaan nama, atau cari di semua jurusan.
+    </KosongBuku>
   );
 }
