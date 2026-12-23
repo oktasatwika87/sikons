@@ -1,6 +1,7 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { id as localeId } from "date-fns/locale";
 import { formatInTimeZone } from "date-fns-tz";
+import { masuk } from "./bantuan";
 
 /**
  * Skenario E2E SIKONS: dua peran dalam satu spec mode serial.
@@ -42,14 +43,6 @@ const DOSEN_NAME = process.env.E2E_DOSEN_NAME ?? "Dr. Budi Santoso";
 // (s.slotHorizon dari SLOT_HORIZON_DAYS, default 30). Pakai 28 hari supaya
 // aman di bawah batas dan tidak kena 422.
 const SLOT_HORIZON_DAYS = 28;
-
-/** Masuk lewat formulir di /login. */
-async function masuk(page: Page, email: string, sandi: string) {
-  await page.getByLabel("Email").fill(email);
-  // exact, karena tombol mata di sebelahnya berlabel "Tampilkan kata sandi".
-  await page.getByLabel("Kata sandi", { exact: true }).fill(sandi);
-  await page.getByRole("button", { name: "Masuk", exact: true }).click();
-}
 
 test("tamu di halaman depan diarahkan ke /login", async ({ page }) => {
   await page.goto("/");
