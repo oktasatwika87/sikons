@@ -113,13 +113,13 @@ export function groupDashboardBookings(
 export function bookingStatusLabel(status: string): string {
   switch (status) {
     case "confirmed":
-      return "Akan Datang";
+      return "Terjadwal";
     case "cancelled":
       return "Dibatalkan";
     case "completed":
       return "Selesai";
     case "no_show":
-      return "Tidak Hadir";
+      return "Tidak hadir";
     default:
       return status;
   }
@@ -146,5 +146,21 @@ export function bookingStatusClass(status: string): string {
       return "bg-status-noshow text-status-noshow-foreground";
     default:
       return "bg-muted text-muted-foreground";
+  }
+}
+
+/** Kelas warna cap status di gaya buku agenda (app/agenda.css). */
+export function kelasCap(status: string): string {
+  switch (status) {
+    case "confirmed":
+      return "cap-biru";
+    case "completed":
+      return "cap-hijau";
+    case "cancelled":
+      return "cap-merah";
+    case "no_show":
+      return "cap-oranye";
+    default:
+      return "";
   }
 }

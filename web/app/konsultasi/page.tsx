@@ -67,10 +67,10 @@ function KonsultasiContent() {
 
   const filters: { value: StatusFilter; label: string }[] = [
     { value: "all", label: "Semua" },
-    { value: "confirmed", label: "Akan Datang" },
+    { value: "confirmed", label: "Terjadwal" },
     { value: "completed", label: "Selesai" },
     { value: "cancelled", label: "Dibatalkan" },
-    { value: "no_show", label: "Tidak Hadir" },
+    { value: "no_show", label: "Tidak hadir" },
   ];
 
   const isStudent = auth.user?.role === "student";
