@@ -114,7 +114,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
 
   if (lecturerQuery.isError) {
     return (
-      <div className="container mx-auto max-w-4xl px-4 py-8">
+      <div className="mx-auto max-w-4xl">
         <div className="rounded-lg border border-destructive bg-destructive-muted px-4 py-6 text-center text-sm text-destructive">
           {lecturerQuery.error instanceof Error
             ? lecturerQuery.error.message
@@ -132,7 +132,7 @@ export function LecturerDetail({ lecturerId }: { lecturerId: string }) {
   const prevDisabled = prevWeekIsPast || slotsQuery.isFetching;
 
   return (
-    <div className="container mx-auto max-w-5xl px-4 py-8">
+    <div className="mx-auto max-w-5xl">
       {/* Banner untuk error SLOT_ALREADY_BOOKED */}
       {bookingError && (
         <div

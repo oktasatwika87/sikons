@@ -12,7 +12,9 @@ interface RequireAuthProps {
  * Proteksi route client-side.
  *
  * - status "loading": render children dengan loading indicator.
- * - status "anonymous": redirect ke /login?next=<path-sekarang>.
+ * - status "anonymous": redirect ke /login?next=<path-sekarang>. Kalau
+ *   penyebabnya tombol Keluar, cukup ke /login supaya yang masuk berikutnya
+ *   tidak mendarat di halaman orang sebelumnya.
  * - status "authenticated": render children.
  *
  * Tidak ada middleware Next.js: murni client-side.
@@ -25,9 +27,9 @@ export function RequireAuth({ children }: RequireAuthProps) {
   useEffect(() => {
     if (auth.status === "anonymous") {
       const next = encodeURIComponent(pathname);
-      router.replace(`/login?next=${next}`);
+      router.replace(auth.keluarSendiri ? "/login" : `/login?next=${next}`);
     }
-  }, [auth.status, pathname, router]);
+  }, [auth.status, auth.keluarSendiri, pathname, router]);
 
   if (auth.status === "loading" || auth.status === "anonymous") {
     return (

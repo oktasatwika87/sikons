@@ -76,7 +76,7 @@ function KonsultasiContent() {
   const isStudent = auth.user?.role === "student";
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-4xl">
       <h1 className="mb-6 text-2xl/[30px] font-extrabold md:text-3xl/9">Riwayat Konsultasi</h1>
 
       {/* Filter tabs */}

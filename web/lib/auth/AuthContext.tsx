@@ -24,6 +24,8 @@ export interface AuthState {
   accessToken: string | null;
   expiresAt: Date | null;
   status: "loading" | "anonymous" | "authenticated";
+  /** True kalau pengguna sendiri yang menekan Keluar, bukan karena sesinya habis. */
+  keluarSendiri?: boolean;
 }
 
 interface AuthContextValue {
@@ -223,9 +225,15 @@ export function AuthProvider({ children }: AuthProviderProps) {
       await callLogout();
     } finally {
       refreshInFlight.current = null;
-      setAnonymous();
+      setAuth({
+        user: null,
+        accessToken: null,
+        expiresAt: null,
+        status: "anonymous",
+        keluarSendiri: true,
+      });
     }
-  }, [setAnonymous]);
+  }, []);
   /** ----------------------------------------------------------------
    * Bootstrap: pulihkan sesi dari cookie refresh.
    *

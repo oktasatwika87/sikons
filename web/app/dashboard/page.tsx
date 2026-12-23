@@ -123,7 +123,7 @@ function DashboardContent() {
   // Loading state
   if (bookingsQuery.isLoading) {
     return (
-      <div className="container mx-auto max-w-4xl px-4 py-8">
+      <div className="mx-auto max-w-4xl">
         <h1 className="mb-6 text-2xl/[30px] font-extrabold md:text-3xl/9">Dashboard</h1>
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
@@ -137,7 +137,7 @@ function DashboardContent() {
   // Error state
   if (bookingsQuery.isError) {
     return (
-      <div className="container mx-auto max-w-4xl px-4 py-8">
+      <div className="mx-auto max-w-4xl">
         <h1 className="mb-6 text-2xl/[30px] font-extrabold md:text-3xl/9">Dashboard</h1>
         <div className="rounded-lg border border-destructive bg-destructive-muted px-4 py-6 text-center text-sm text-destructive">
           Gagal memuat daftar booking.
@@ -150,7 +150,7 @@ function DashboardContent() {
   const hasNoBookings = needsFollowUp.length === 0 && today.length === 0 && upcoming.size === 0;
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-4xl">
       <h1 className="mb-6 text-2xl/[30px] font-extrabold md:text-3xl/9">Dashboard</h1>
 
       {/* Empty state */}

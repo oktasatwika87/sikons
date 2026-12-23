@@ -35,7 +35,7 @@ function KetersediaanContent() {
   }
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-4xl">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl/[30px] font-extrabold md:text-3xl/9">Ketersediaan Jadwal</h1>
       </div>

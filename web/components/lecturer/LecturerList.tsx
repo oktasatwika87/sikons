@@ -105,7 +105,7 @@ export function LecturerList() {
   });
 
   return (
-    <div className="container mx-auto max-w-4xl px-4 py-8">
+    <div className="mx-auto max-w-4xl">
       <header className="mb-6">
         <h1 className="text-2xl/[30px] font-extrabold md:text-3xl/9">Cari Dosen</h1>
         <p className="mt-1 text-sm text-muted-foreground">

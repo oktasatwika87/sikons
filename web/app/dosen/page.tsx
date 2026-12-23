@@ -11,7 +11,7 @@ export default function DosenPage() {
   return (
     <Suspense
       fallback={
-        <div className="container mx-auto max-w-4xl px-4 py-8 text-muted-foreground">
+        <div className="mx-auto max-w-4xl text-muted-foreground">
           Memuat…
         </div>
       }

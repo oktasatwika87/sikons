@@ -14,7 +14,7 @@ export default async function DosenDetailPage({
   return (
     <Suspense
       fallback={
-        <div className="container mx-auto max-w-5xl px-4 py-8 text-muted-foreground">
+        <div className="mx-auto max-w-5xl text-muted-foreground">
           Memuat…
         </div>
       }

@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { AuthProvider } from "@/lib/auth/AuthContext";
 import { GerakProvider } from "@/components/agenda/GerakProvider";
-import { Nav } from "@/components/Nav";
+import { KerangkaAplikasi } from "@/components/agenda/KerangkaAplikasi";
 
 /**
  * Wrapper client untuk seluruh halaman.
@@ -16,7 +16,7 @@ import { Nav } from "@/components/Nav";
  *     request lain. Ini jebakan klasik Next.js App Router.
  *  2. GerakProvider: pengaturan animasi Motion.
  *  3. AuthProvider: login/logon/refresh (M5b).
- *  4. Nav: header global.
+ *  4. KerangkaAplikasi: bar atas, isi halaman, dan nav bawah di HP.
  *
  * Nama "Providers" sengaja generik (bukan AuthLayout) karena tanggung
  * jawabnya sudah melampaui auth: lihat RINGKASAN-M5C keputusan #1.
@@ -40,8 +40,7 @@ export default function Providers({ children }: { children: ReactNode }) {
     <QueryClientProvider client={queryClient}>
       <GerakProvider>
         <AuthProvider>
-          <Nav />
-          <main className="flex-1">{children}</main>
+          <KerangkaAplikasi>{children}</KerangkaAplikasi>
         </AuthProvider>
       </GerakProvider>
     </QueryClientProvider>
