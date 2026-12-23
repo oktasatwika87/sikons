@@ -188,6 +188,12 @@ func (s *Server) handleUpdateAvailabilityRule(w http.ResponseWriter, r *http.Req
 		case errors.Is(err, availability.ErrNotFound):
 			httpx.Error(w, http.StatusNotFound, httpx.CodeNotFound,
 				"Aturan tidak ditemukan", nil)
+		case errors.Is(err, availability.ErrRuleConflict):
+			httpx.Error(w, http.StatusConflict, "ATURAN_BENTROK",
+				"Sudah ada aturan aktif di hari dan rentang jam yang sama", nil)
+		case errors.Is(err, availability.ErrInvalidDateOrder):
+			httpx.Error(w, http.StatusUnprocessableEntity, httpx.CodeValidation,
+				"tanggal selesai harus setelah atau sama dengan tanggal mulai", nil)
 		default:
 			s.log.Error("mengubah aturan ketersediaan", "err", err)
 			httpx.Internal(w)

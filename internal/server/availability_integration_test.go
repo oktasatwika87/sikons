@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 	"time"
 )
@@ -389,6 +390,86 @@ func TestAvailabilityRule_DeleteSoftDelete(t *testing.T) {
 	}
 	if count != 1 {
 		t.Error("baris seharusnya masih ada di database")
+	}
+}
+
+func TestAvailabilityRule_JedaLaluLanjut(t *testing.T) {
+	h := serverLengkap(t)
+	token, _ := loginDosen(t, h)
+
+	buat := func() string {
+		t.Helper()
+		rec := kirim(t, h, http.MethodPost, "/api/v1/availability-rules", map[string]any{
+			"day_of_week":       1,
+			"start_time":        "09:00",
+			"end_time":          "12:00",
+			"slot_duration_min": 30,
+			"effective_from":    "2026-09-14",
+		}, token)
+		if rec.Code != http.StatusCreated {
+			t.Fatalf("create: status=%d body=%s", rec.Code, rec.Body.String())
+		}
+		var hasil struct {
+			ID string `json:"id"`
+		}
+		json.Unmarshal(rec.Body.Bytes(), &hasil)
+		return hasil.ID
+	}
+	ubahAktif := func(id string, aktif bool) *httptest.ResponseRecorder {
+		t.Helper()
+		return kirim(t, h, http.MethodPatch, "/api/v1/availability-rules/"+id,
+			map[string]any{"is_active": aktif}, token)
+	}
+	// Map id aturan di daftar ke is_active-nya.
+	daftar := func() map[string]bool {
+		t.Helper()
+		rec := kirim(t, h, http.MethodGet, "/api/v1/availability-rules", nil, token)
+		var isi struct {
+			Rules []struct {
+				ID       string `json:"id"`
+				IsActive bool   `json:"is_active"`
+			} `json:"rules"`
+		}
+		json.Unmarshal(rec.Body.Bytes(), &isi)
+		hasil := map[string]bool{}
+		for _, r := range isi.Rules {
+			hasil[r.ID] = r.IsActive
+		}
+		return hasil
+	}
+
+	lama := buat()
+	if rec := ubahAktif(lama, false); rec.Code != http.StatusOK {
+		t.Fatalf("jeda: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if aktif, ada := daftar()[lama]; !ada || aktif {
+		t.Errorf("aturan yang dijeda harus tetap di daftar dan tidak aktif, ada=%v aktif=%v", ada, aktif)
+	}
+
+	// Selama dijeda jamnya boleh dipakai aturan lain, dan itu membuat yang lama
+	// tidak bisa dilanjutkan.
+	baru := buat()
+	rec := ubahAktif(lama, true)
+	if rec.Code != http.StatusConflict || kodeError(t, rec) != "ATURAN_BENTROK" {
+		t.Errorf("lanjut saat bentrok: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+
+	rec = kirim(t, h, http.MethodDelete, "/api/v1/availability-rules/"+baru, nil, token)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("hapus: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if _, ada := daftar()[baru]; ada {
+		t.Error("aturan yang dihapus masih muncul di daftar")
+	}
+	if rec := ubahAktif(baru, true); rec.Code != http.StatusNotFound {
+		t.Errorf("aturan yang dihapus tidak boleh hidup lagi: status=%d", rec.Code)
+	}
+
+	if rec := ubahAktif(lama, true); rec.Code != http.StatusOK {
+		t.Errorf("lanjut: status=%d body=%s", rec.Code, rec.Body.String())
+	}
+	if !daftar()[lama] {
+		t.Error("aturan yang dilanjutkan harus aktif lagi")
 	}
 }
 

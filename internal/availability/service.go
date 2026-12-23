@@ -139,7 +139,8 @@ type Rule struct {
 	UpdatedAt       time.Time `json:"updated_at"`
 }
 
-// GetRulesByLecturer mengambil semua aturan aktif milik dosen.
+// GetRulesByLecturer mengambil semua aturan milik dosen, termasuk yang sedang
+// dijeda (is_active = false). Yang sudah dihapus tidak ikut.
 func (s *Service) GetRulesByLecturer(ctx context.Context, lecturerID string) ([]Rule, error) {
 	rows, err := s.pool.Query(ctx, `
 		SELECT id::text, lecturer_id::text, day_of_week,
@@ -148,7 +149,7 @@ func (s *Service) GetRulesByLecturer(ctx context.Context, lecturerID string) ([]
 		       effective_from::text, effective_to::text,
 		       is_active, created_at, updated_at
 		FROM availability_rules
-		WHERE lecturer_id = $1 AND is_active = true
+		WHERE lecturer_id = $1 AND deleted_at IS NULL
 		ORDER BY day_of_week, start_time`,
 		lecturerID)
 	if err != nil {
@@ -194,7 +195,7 @@ func (s *Service) GetRuleByID(ctx context.Context, ruleID, lecturerID string) (*
 		       effective_from::text, effective_to::text,
 		       is_active, created_at, updated_at
 		FROM availability_rules
-		WHERE id = $1 AND lecturer_id = $2`,
+		WHERE id = $1 AND lecturer_id = $2 AND deleted_at IS NULL`,
 		ruleID, lecturerID,
 	).Scan(
 		&r.ID, &r.LecturerID, &r.DayOfWeek,
@@ -220,6 +221,8 @@ type UpdateRuleInput struct {
 }
 
 // UpdateRule mengubah aturan. Hanya mengubah effective_to dan is_active.
+// Aturan yang dijeda bisa dilanjutkan lagi dengan is_active = true, asal tidak
+// bentrok dengan aturan aktif yang dibuat selama jedanya.
 func (s *Service) UpdateRule(ctx context.Context, ruleID, lecturerID string, input UpdateRuleInput) error {
 	// Parse effective_to kalau ada
 	var effectiveTo *time.Time
@@ -238,21 +241,21 @@ func (s *Service) UpdateRule(ctx context.Context, ruleID, lecturerID string, inp
 		query = `
 			UPDATE availability_rules
 			SET effective_to = $1, is_active = $2
-			WHERE id = $3 AND lecturer_id = $4 AND is_active = true
+			WHERE id = $3 AND lecturer_id = $4 AND deleted_at IS NULL
 			RETURNING id`
 		args = []any{*effectiveTo, *input.IsActive, ruleID, lecturerID}
 	} else if input.IsActive != nil {
 		query = `
 			UPDATE availability_rules
 			SET is_active = $1
-			WHERE id = $2 AND lecturer_id = $3 AND is_active = true
+			WHERE id = $2 AND lecturer_id = $3 AND deleted_at IS NULL
 			RETURNING id`
 		args = []any{*input.IsActive, ruleID, lecturerID}
 	} else if effectiveTo != nil {
 		query = `
 			UPDATE availability_rules
 			SET effective_to = $1
-			WHERE id = $2 AND lecturer_id = $3 AND is_active = true
+			WHERE id = $2 AND lecturer_id = $3 AND deleted_at IS NULL
 			RETURNING id`
 		args = []any{*effectiveTo, ruleID, lecturerID}
 	} else {
@@ -265,17 +268,27 @@ func (s *Service) UpdateRule(ctx context.Context, ruleID, lecturerID string, inp
 		return ErrNotFound
 	}
 	if err != nil {
+		var pgErr *pgconn.PgError
+		if errors.As(err, &pgErr) {
+			switch pgErr.Code {
+			case "23P01": // exclusion_violation
+				return ErrRuleConflict
+			case "23514": // check_violation, cuma urutan tanggal yang mungkin kena
+				return ErrInvalidDateOrder
+			}
+		}
 		return fmt.Errorf("mengubah aturan: %w", err)
 	}
 	return nil
 }
 
-// DeleteRule melakukan soft delete (is_active = false).
+// DeleteRule melakukan soft delete. Barisnya tetap ada, tapi tidak muncul lagi
+// di daftar dan tidak bisa dilanjutkan.
 func (s *Service) DeleteRule(ctx context.Context, ruleID, lecturerID string) error {
 	result, err := s.pool.Exec(ctx, `
 		UPDATE availability_rules
-		SET is_active = false
-		WHERE id = $1 AND lecturer_id = $2 AND is_active = true`,
+		SET is_active = false, deleted_at = now()
+		WHERE id = $1 AND lecturer_id = $2 AND deleted_at IS NULL`,
 		ruleID, lecturerID)
 	if err != nil {
 		return fmt.Errorf("menghapus aturan: %w", err)
