@@ -32,8 +32,8 @@ RUN npm run build
 # ---------------------------------------------------------------- runtime
 # Output standalone hanya berisi server.js dan modul yang benar-benar
 # dipakai saat runtime (dilacak Next ketika build), jadi node_modules
-# lengkap tidak perlu ikut. Folder static dan public tidak termasuk di
-# dalamnya, jadi disalin terpisah.
+# lengkap tidak perlu ikut. Folder static tidak termasuk di dalamnya, jadi
+# disalin terpisah. Kalau nanti ada folder public, itu juga perlu disalin.
 FROM node:22-alpine AS runtime
 WORKDIR /app
 
@@ -48,7 +48,6 @@ ENV HOSTNAME=0.0.0.0
 # User `node` (uid 1000) sudah tersedia di image resmi node, jadi tidak
 # perlu membuat user baru. File dimiliki user itu supaya Next bisa menulis
 # cache di .next/cache.
-COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/.next/standalone ./
 COPY --from=build --chown=node:node /app/.next/static ./.next/static
 
