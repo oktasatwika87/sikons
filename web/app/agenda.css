@@ -117,7 +117,7 @@
   .b-kode { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 14px; font-size: 13px; line-height: 18px; font-weight: 600; color: var(--tinta2); }
   .b-judul { font-size: 44px; line-height: 48px; font-weight: 800; letter-spacing: -.02em; }
   .b-judul .stb { --tunda: 450ms; }
-  .b-sub { margin-top: 10px; margin-bottom: 26px; color: var(--tinta2); }
+  .b-sub { margin-top: 10px; margin-bottom: 26px; color: var(--tinta2); text-wrap: pretty; }
   .b .f-form { gap: 20px; }
   .b .f-label { font-size: 13px; line-height: 18px; color: var(--tinta2); }
   .b .f-label i { font-style: normal; display: inline-block; width: 18px; color: var(--pudar); }
