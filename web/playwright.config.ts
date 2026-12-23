@@ -5,8 +5,10 @@ import { defineConfig, devices } from "@playwright/test";
  *
  * Asumsi lingkungan:
  * - Postgres sudah berjalan lewat `docker compose up -d`.
- * - target `make e2e` sudah menjalankan migrate, seed, generate-slots,
- *   `go build` ke `./bin/api`, dan `next build` (jadi `next start` bisa jalan).
+ * - target `make e2e` sudah menjalankan migrate, demo-reset, `go build` ke
+ *   `./bin/api`, dan `next build` (jadi `next start` bisa jalan).
+ * - Spec mengandalkan data hasil `make demo-reset`: akun demo dan contoh
+ *   konsultasinya ada di internal/seed dan internal/demo.
  * - Server API jalan di :8080 (default cmd/api) dan Next.js di :3000.
  *
  * Pola:

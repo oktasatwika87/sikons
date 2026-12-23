@@ -7,14 +7,13 @@ import { formatInTimeZone } from "date-fns-tz";
  *
  * Test 1: Mahasiswa:
  *   daftar -> login -> reload halaman (harus tetap login) -> cari dosen
- *   demo dari seed -> pilih slot tersedia -> booking -> verifikasi di
+ *   demo -> pilih slot tersedia -> booking -> verifikasi di
  *   /konsultasi.
  *
- * Test 2: Dosen (akun seed):
- *   login -> booking dari test 1 muncul di /dashboard -> kalau backend
- *   mengizinkan (sesi sudah dimulai) baru coba "Tandai selesai" + isi
- *   catatan. Kalau tidak, cukup verifikasi booking muncul. Tidak
- *   mengakali jam.
+ * Test 2: Dosen (akun demo):
+ *   login -> booking dari test 1 muncul di /dashboard -> tandai selesai sesi
+ *   demo yang sudah lewat, sambil mengisi catatan. Booking dari test 1 belum
+ *   dimulai, jadi backend memang belum mengizinkannya ditandai.
  *
  * Di luar itu: tamu di halaman depan diarahkan ke /login, dan keluar lewat
  * tombol tidak meninggalkan ?next= di alamatnya.
@@ -33,7 +32,7 @@ const API_BASE = "http://localhost:8080/api/v1";
 const TIMEZONE = "Asia/Jakarta";
 
 // Kredensial dosen demo: dibaca dari variabel lingkungan.
-// Override lewat variabel lingkungan kalau seed berubah.
+// Override lewat variabel lingkungan kalau datanya berubah.
 const DOSEN_EMAIL = process.env.E2E_DOSEN_EMAIL ?? "budi@sikons.test";
 const DOSEN_PASSWORD = process.env.E2E_DOSEN_PASSWORD ?? "password123";
 // Nama tampil di daftar dosen /dosen dan di bar atas.
@@ -131,10 +130,7 @@ test.describe.serial("alur konsultasi E2E", () => {
       page.getByRole("link", { name: `Akun ${state.studentFullName}` })
     ).toBeVisible({ timeout: 10_000 });
 
-    // 4. Cari dosen demo dari seed di /dosen. Halaman saat ini adalah
-    //    /dosen. Pakai kolom pencarian supaya
-    //    tidak bergantung pada pagination dari entri "Dosen Test"
-    //    yang dibuat test lain sebelumnya.
+    // 4. Cari dosen demo lewat kolom pencarian di /dosen.
     const searchInput = page.getByLabel("Nama dosen");
     await expect(searchInput).toBeVisible();
     await searchInput.fill("Budi");
@@ -167,7 +163,7 @@ test.describe.serial("alur konsultasi E2E", () => {
     if (!validSlot) {
       throw new Error(
         `tidak ada slot open > 60 menit dalam ${SLOT_HORIZON_DAYS} hari ke depan. ` +
-          `Pastikan sudah menjalankan 'make seed' dan 'make generate-slots'.`
+          `Pastikan sudah menjalankan 'make demo-reset'.`
       );
     }
 
@@ -219,7 +215,7 @@ test.describe.serial("alur konsultasi E2E", () => {
     await expect(daftar.getByText("Terjadwal", { exact: true })).toBeVisible();
   });
 
-  test("dosen: login, booking mahasiswa muncul di dashboard, dan (kalau sesi sudah mulai) tandai selesai + isi catatan", async ({
+  test("dosen: login, booking mahasiswa muncul di dashboard, tandai selesai + isi catatan", async ({
     page,
   }) => {
     // 1. Login sebagai dosen demo.
@@ -235,32 +231,20 @@ test.describe.serial("alur konsultasi E2E", () => {
       timeout: 10_000,
     });
 
-    // 3. Kalau ada tombol "Tandai selesai" (artinya sesi sudah dimulai),
-    //    buka dialog, isi catatan, simpan. Kalau tidak ada, jangan apa-apa
-    //   : cukup verifikasi booking muncul (sesuai instruksi: jangan
-    //    mengakali jam).
-    const completeButton = page
-      .getByRole("button", { name: /^Tandai selesai: / })
-      .first();
-    const completeVisible = await completeButton.isVisible().catch(() => false);
-    if (!completeVisible) {
-      test.info().annotations.push({
-        type: "skip-complete",
-        description:
-          "Sesi belum dimulai (tombol Tandai selesai tidak ada). " +
-          "Cukup verifikasi booking muncul: backend tidak mengizinkan complete sebelum jam sesi.",
-      });
-      return;
-    }
-
-    await completeButton.click();
+    // 3. Tandai selesai "Konsultasi magang" milik Rina, sesi demo yang sudah
+    //    lewat dan belum ditandai.
+    const tombolSelesai = page.getByRole("button", {
+      name: /^Tandai selesai: Rina Wulandari, /,
+    });
+    await tombolSelesai.click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toBeVisible();
     await expect(dialog.getByRole("heading", { name: "Tandai sesi selesai" })).toBeVisible();
+    await expect(dialog.getByText("Konsultasi magang")).toBeVisible();
     const catatan = `Catatan E2E otomatis untuk ${state.bookingTopic}`;
     await dialog.getByLabel("Catatan konsultasi (opsional)").fill(catatan);
     await dialog.getByRole("button", { name: "Simpan dan tandai selesai" }).click();
     await expect(dialog).toBeHidden({ timeout: 10_000 });
+    await expect(tombolSelesai).toBeHidden();
   });
 });
 

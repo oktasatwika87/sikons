@@ -234,7 +234,7 @@ jobs:
       CORS_ALLOWED_ORIGINS: "http://localhost:3000"
       HTTP_PORT: "8080"
       APP_ENV: "development"
-      # Kredensial dosen demo (lihat cmd/seed/main.go). Default di spec sama.
+      # Kredensial dosen demo (lihat internal/seed/seed.go). Default di spec sama.
       E2E_DOSEN_EMAIL: "budi@sikons.test"
       E2E_DOSEN_PASSWORD: "password123"
       E2E_DOSEN_NAME: "Dr. Budi Santoso"
@@ -275,12 +275,9 @@ jobs:
       - name: Generate JWT secret
         run: echo "JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
 
-      # make seed & generate-slots = go run ./cmd/...; tidak butuh docker compose, DATABASE_URL diwarisi otomatis.
-      - name: Seed data demo
-        run: make seed
-
-      - name: Generate slot untuk dosen aktif
-        run: make generate-slots
+      # make demo-reset = go run ./cmd/demo; tidak butuh docker compose, DATABASE_URL diwarisi otomatis.
+      - name: Isi data demo
+        run: make demo-reset
 
       - name: Build api binary
         run: |
