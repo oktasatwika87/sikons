@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, type KeyboardEvent } from "react";
 import { cn } from "@/lib/utils";
 
 export type WarnaTab = "biru" | "hijau" | "merah" | "oranye" | "kertas";
@@ -45,7 +45,17 @@ export function TabPembatas({
   onGanti,
   varian = "status",
 }: TabPembatasProps) {
+  const daftar = useRef<HTMLDivElement>(null);
   const tombol = useRef(new Map<string, HTMLButtonElement>());
+
+  // Di HP tabnya bisa digeser. Yang terpilih selalu dibawa ke tengah.
+  useEffect(() => {
+    const wadah = daftar.current;
+    const aktif = tombol.current.get(nilai);
+    if (!wadah || !aktif) return;
+    wadah.scrollLeft =
+      aktif.offsetLeft - (wadah.clientWidth - aktif.offsetWidth) / 2;
+  }, [nilai]);
 
   const tekan = (e: KeyboardEvent<HTMLDivElement>) => {
     const kini = tab.findIndex((t) => t.id === nilai);
@@ -76,6 +86,7 @@ export function TabPembatas({
 
   return (
     <div
+      ref={daftar}
       className={cn("g-tab", varian === "minggu" && "j-tab")}
       role="tablist"
       aria-label={label}

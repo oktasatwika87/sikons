@@ -286,7 +286,7 @@
     .g-baris { grid-template-columns: 56px minmax(0, 1fr); grid-template-areas: "tgl jam" "tgl topik" "tgl kaki"; column-gap: 14px; row-gap: 10px; padding: 14px 14px 14px 0; }
     .g-tgl { grid-area: tgl; padding-left: 10px; }
     .g-tgl b { font-size: 22px; line-height: 26px; }
-    .g-tgl span { font-size: 12px; line-height: 16px; }
+    .g-tgl span { font-size: 11px; line-height: 16px; white-space: nowrap; }
     .g-tgl i { font-size: 11px; padding: 0 4px; }
     .g-jam { grid-area: jam; padding-left: 4px; }
     .g-topik { grid-area: topik; padding-left: 4px; }
@@ -494,6 +494,11 @@
   @media (min-width: 761px) and (max-width: 1040px) {
     .j-ket-sel, .j-jam .cap, .j-kepala-hari i { display: none; }
   }
+
+  /* Konsultasi */
+  .g-dosen small { display: block; font-size: 13px; line-height: 18px; font-weight: 500; color: var(--tinta2); }
+  .g-topik-teks { overflow-wrap: anywhere; }
+  .g-topik .f-kecil { margin-top: -6px; }
 
   /* Daftar dosen */
   .f-input::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }

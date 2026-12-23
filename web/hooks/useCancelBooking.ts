@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
 import { useApiFetch } from "@/hooks/useApiFetch";
 import { toTypedError, type TypedError } from "@/lib/api/errors";
 import type { BookingResponse } from "@/lib/api/types";
@@ -16,9 +16,12 @@ const CANCEL_CODES = {
   BOOKING_ALREADY_FINALIZED: "already_finalized",
 } as const;
 
+/**
+ * Batalkan konsultasi. Daftarnya tidak dimuat ulang di sini: yang memanggil
+ * menunggu gerak barisnya selesai dulu (lihat useGerakBaris).
+ */
 export function useCancelBooking() {
   const fetchWithRetry = useApiFetch();
-  const queryClient = useQueryClient();
 
   return useMutation<
     BookingResponse,
@@ -37,10 +40,6 @@ export function useCancelBooking() {
       } catch (err) {
         throw toTypedError(err, CANCEL_CODES);
       }
-    },
-    onSuccess: () => {
-      // Invalidate semua query booking.
-      queryClient.invalidateQueries({ queryKey: ["bookings"] });
     },
   });
 }

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { AnimatePresence, useReducedMotion, type Variants } from "motion/react";
+import { AnimatePresence, useReducedMotion } from "motion/react";
 import * as m from "motion/react-m";
 import {
   ChevronLeft,
@@ -16,6 +16,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { GagalMuat } from "@/components/agenda/GagalMuat";
+import { GERAK_BALIK } from "@/components/agenda/gerak";
 import { HalamanBuku } from "@/components/agenda/HalamanBuku";
 import { KepalaHalaman } from "@/components/agenda/KepalaHalaman";
 import { Kerangka } from "@/components/agenda/Kerangka";
@@ -27,10 +28,10 @@ import {
   type SebabGagal,
 } from "@/components/booking/LembarBooking";
 import { useApiFetch } from "@/hooks/useApiFetch";
+import { useKonsultasiTerjadwal } from "@/hooks/useKonsultasiTerjadwal";
 import { useSekarang } from "@/hooks/useSekarang";
 import { ApiError } from "@/lib/api/errors";
 import type {
-  BookingListResponse,
   Lecturer,
   LecturerSlotsResponse,
   Slot,
@@ -49,25 +50,6 @@ import { HalamanMinggu, type JamDipilih } from "./HalamanMinggu";
 const ID_PANEL = "jadwal-minggu";
 /** Waktu untuk melihat tinta menyebar sebelum formulirnya terbuka. */
 const JEDA_TINTA = 180;
-
-/**
- * Gerak ganti minggu, seperti membalik halaman. `arah` 1 kalau maju dan -1
- * kalau mundur: halaman lama keluar ke satu sisi, yang baru masuk dari sisi
- * sebaliknya.
- */
-const GERAK_MINGGU: Variants = {
-  masuk: (arah: number) => ({ opacity: 0, x: 24 * arah }),
-  diam: {
-    opacity: 1,
-    x: 0,
-    transition: { duration: 0.22, ease: [0.2, 0.7, 0.2, 1] },
-  },
-  keluar: (arah: number) => ({
-    opacity: 0,
-    x: -24 * arah,
-    transition: { duration: 0.16, ease: [0.4, 0, 1, 1] },
-  }),
-};
 
 /** Jadwal satu dosen, mingguan, tempat mahasiswa memilih jam konsultasi. */
 export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
@@ -112,13 +94,7 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
     refetchOnWindowFocus: true,
   });
 
-  const saringan = { status: "confirmed", per_page: "100", order: "asc" };
-  const pesanan = useQuery<BookingListResponse>({
-    queryKey: ["bookings", saringan],
-    queryFn: () =>
-      ambil<BookingListResponse>(`/bookings?${new URLSearchParams(saringan)}`),
-    enabled: peran === "student",
-  });
+  const pesanan = useKonsultasiTerjadwal(peran === "student");
 
   const daftarSlot = slot.data?.slots;
   const daftarPesanan = pesanan.data?.bookings;
@@ -272,7 +248,7 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
                 <m.div
                   key={tampil.kunci}
                   custom={arah}
-                  variants={GERAK_MINGGU}
+                  variants={GERAK_BALIK}
                   initial="masuk"
                   animate="diam"
                   exit="keluar"

@@ -301,6 +301,19 @@ export function namaHariSingkat(value: string | Date): string {
   });
 }
 
+/** Tanggal pendek dengan hari, "Rab 21 Okt", di zona Asia/Jakarta. */
+export function formatTanggalSingkat(value: string | Date): string {
+  return `${namaHariSingkat(value)} ${formatJakartaShortDate(value)}`;
+}
+
+/** "hari ini", "besok", atau "Rab 21 Okt", untuk dipakai di tengah kalimat. */
+export function sebutTanggal(value: string | Date, sekarang: Date): string {
+  if (isSameJakartaDay(value, sekarang)) return "hari ini";
+  const besok = new Date(sekarang.getTime() + 24 * 60 * 60 * 1000);
+  if (isSameJakartaDay(value, besok)) return "besok";
+  return formatTanggalSingkat(value);
+}
+
 /** Tanggal tanpa tahun "Senin, 26 Oktober" di zona Asia/Jakarta. */
 export function formatTanggalBulanPanjang(value: string | Date): string {
   return formatInTimeZone(parseRFC3339(value), TIMEZONE, "EEEE, d MMMM", {
