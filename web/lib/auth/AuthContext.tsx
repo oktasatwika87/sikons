@@ -10,6 +10,8 @@ import {
   type ReactNode,
 } from "react";
 import { apiFetch } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/errors";
+import { detikTunggu } from "@/lib/auth/galat";
 import type {
   LoginResponse,
   RefreshResponse,
@@ -132,7 +134,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
   /**
    * Refresh token dengan single-flight.
    * - Kalau refreshInFlight sudah ada, return promise yang sama.
-   * - 409 REFRESH_IN_PROGRESS -> retry sekali setelah 500ms.
+   * - 409 dan 429 dicoba lagi setelah jeda, lihat di dalam.
    * - Gagal final -> setAnonymous().
    *
    * Return `{ ok: boolean }` supaya pemanggil (useApiFetch) bisa memutuskan
@@ -147,61 +149,40 @@ export function AuthProvider({ children }: AuthProviderProps) {
       }
 
       const promise = (async (): Promise<RefreshResult> => {
-        // Pola retry saat dapat 409 REFRESH_IN_PROGRESS: jeda 500ms,
-        // kalau masih 409 jeda 2000ms, baru setAnonymous kalau gagal
-        // lagi. Backend bisa mengembalikan 409 saat rotasi "balasan
-        // hilang" sedang diproses (cabang 2a): yaitu server commit
-        // tapi cookie baru tidak sampai browser. Browser mengirim
-        // ulang token lama, server butuh waktu untuk menyelesaikan
-        // rotasi. Jeda 500ms + 2000ms = 2.5 detik total, cukup untuk
-        // halaman di-render dan request kedua sampai.
-        const sleep = (ms: number) =>
-          new Promise((r) => setTimeout(r, ms));
-        const is409Err = (err: unknown): boolean =>
-          typeof err === "object" &&
-          err !== null &&
-          "code" in err &&
-          (err as { code: string }).code === "REFRESH_IN_PROGRESS";
-
-        const applySuccess = (data: { access_token: string; expires_at: string }) => {
-          setAuth((prev) => ({
-            ...prev,
-            accessToken: data.access_token,
-            expiresAt: new Date(data.expires_at),
-          }));
-          return data.access_token;
-        };
+        // Balasan yang masih layak dicoba lagi:
+        // - 409 REFRESH_IN_PROGRESS: server sudah merotasi token tapi cookie
+        //   barunya tidak sampai ke browser. Dicoba lagi setelah 500ms, lalu
+        //   2000ms, supaya server sempat menyelesaikan rotasinya.
+        // - 429 TOO_MANY_REQUESTS: batasnya per alamat IP, dan satu kampus bisa
+        //   berbagi satu alamat. Sesinya masih sah, jadi ditunggu selama yang
+        //   diminta server, bukan dianggap keluar.
+        const jeda409 = [500, 2000];
+        let sisa429 = 2;
 
         try {
-          const data = await callRefresh();
-          return { ok: true, accessToken: applySuccess(data) };
-        } catch (err: unknown) {
-          if (!is409Err(err)) {
-            setAnonymous();
-            return { ok: false };
-          }
-
-          // Retry pertama: 500ms.
-          await sleep(500);
-          try {
-            const data = await callRefresh();
-            return { ok: true, accessToken: applySuccess(data) };
-          } catch (err2: unknown) {
-            if (!is409Err(err2)) {
-              setAnonymous();
-              return { ok: false };
+          for (;;) {
+            try {
+              const data = await callRefresh();
+              setAuth((prev) => ({
+                ...prev,
+                accessToken: data.access_token,
+                expiresAt: new Date(data.expires_at),
+              }));
+              return { ok: true, accessToken: data.access_token };
+            } catch (err: unknown) {
+              let jeda: number | undefined;
+              if (err instanceof ApiError) {
+                if (err.is("REFRESH_IN_PROGRESS")) jeda = jeda409.shift();
+                if (err.is("TOO_MANY_REQUESTS") && sisa429-- > 0) {
+                  jeda = detikTunggu(err) * 1000;
+                }
+              }
+              if (jeda === undefined) {
+                setAnonymous();
+                return { ok: false };
+              }
+              await new Promise((r) => setTimeout(r, jeda));
             }
-          }
-
-          // Retry kedua: 2000ms.
-          await sleep(2000);
-          try {
-            const data = await callRefresh();
-            return { ok: true, accessToken: applySuccess(data) };
-          } catch {
-            // Semua percobaan gagal: set anonymous.
-            setAnonymous();
-            return { ok: false };
           }
         } finally {
           refreshInFlight.current = null;

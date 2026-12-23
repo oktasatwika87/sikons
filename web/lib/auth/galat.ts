@@ -15,6 +15,12 @@ export function periksaIsian<T>(
   return salah;
 }
 
+/** Lama tunggu yang diminta server waktu percobaan dibatasi, 1 sampai 60. */
+export function detikTunggu(err: ApiError): number {
+  const detik = err.details?.retry_after_seconds;
+  return typeof detik === "number" ? Math.min(60, Math.max(1, detik)) : 5;
+}
+
 /** Pesan waktu percobaan dibatasi server. */
 export function pesanTerlaluSering(err: ApiError): string {
   const detik = err.details?.retry_after_seconds;
