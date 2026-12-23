@@ -22,7 +22,10 @@ import { Kerangka } from "@/components/agenda/Kerangka";
 import { KosongBuku } from "@/components/agenda/KosongBuku";
 import { Spanduk } from "@/components/agenda/Spanduk";
 import { TabPembatas, idTab } from "@/components/agenda/TabPembatas";
-import { BookingDialog } from "@/components/booking/BookingDialog";
+import {
+  LembarBooking,
+  type SebabGagal,
+} from "@/components/booking/LembarBooking";
 import { useApiFetch } from "@/hooks/useApiFetch";
 import { useSekarang } from "@/hooks/useSekarang";
 import { ApiError } from "@/lib/api/errors";
@@ -33,6 +36,7 @@ import type {
   Slot,
 } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/AuthContext";
+import { formatJakartaTime, formatTanggalBulanPanjang } from "@/lib/date";
 import {
   durasiMenit,
   kalimatRingkas,
@@ -77,8 +81,15 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
   const [kunciMinggu, setKunciMinggu] = useState<string | null>(null);
   const [arah, setArah] = useState(1);
   const [dipilih, setDipilih] = useState<JamDipilih | null>(null);
-  const [formulirTerbuka, setFormulirTerbuka] = useState(false);
-  const [bentrok, setBentrok] = useState<string | null>(null);
+  // Nomor naik tiap lembar dibuka dan jadi key-nya, supaya formulirnya mulai
+  // dari kosong. Slotnya tetap disimpan selama lembar bergerak keluar.
+  const [lembar, setLembar] = useState<{
+    slot: Slot;
+    nomor: number;
+    buka: boolean;
+  } | null>(null);
+  const [keburu, setKeburu] = useState<{ slot: Slot; sebab: SebabGagal } | null>(null);
+  const [goyang, setGoyang] = useState<string | null>(null);
 
   const jeda = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(jeda.current), []);
@@ -123,18 +134,30 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
       router.push(`/login?next=${encodeURIComponent(`/dosen/${lecturerId}`)}`);
       return;
     }
-    setBentrok(null);
+    setKeburu(null);
+    setGoyang(null);
     setDipilih(pilihan);
     clearTimeout(jeda.current);
     jeda.current = setTimeout(
-      () => setFormulirTerbuka(true),
+      () =>
+        setLembar((lama) => ({
+          slot: pilihan.slot,
+          nomor: (lama?.nomor ?? 0) + 1,
+          buka: true,
+        })),
       gerakDikurangi ? 0 : JEDA_TINTA
     );
   };
 
-  const tutupFormulir = () => {
-    setFormulirTerbuka(false);
+  const tutupLembar = () => {
+    setLembar((lama) => lama && { ...lama, buka: false });
     setDipilih(null);
+  };
+
+  const jamKeburu = (slot: Slot, sebab: SebabGagal) => {
+    tutupLembar();
+    setKeburu({ slot, sebab });
+    if (sebab === "dipesan") setGoyang(slot.id);
   };
 
   if (dosen.isError) {
@@ -210,12 +233,12 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
         <p className="f-kecil -mt-4 mb-6 max-w-[620px]">{dosen.data.bio}</p>
       )}
 
-      {bentrok && (
-        <div className="mb-5">
-          <Spanduk varian="galat" onTutup={() => setBentrok(null)}>
-            {bentrok}
-          </Spanduk>
-        </div>
+      {keburu && (
+        <SpandukKeburu
+          key={keburu.slot.id}
+          {...keburu}
+          onTutup={() => setKeburu(null)}
+        />
       )}
 
       {slot.isError && !minggu ? (
@@ -258,6 +281,8 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
                     <HalamanMinggu
                       minggu={tampil}
                       dipilih={dipilih}
+                      goyang={goyang}
+                      onSelesaiGoyang={() => setGoyang(null)}
                       bolehPesan={bolehPesan}
                       onPilih={pilihJam}
                     />
@@ -276,20 +301,57 @@ export function JadwalDosen({ lecturerId }: { lecturerId: string }) {
         </>
       )}
 
-      {dosen.data && dipilih && formulirTerbuka && (
-        <BookingDialog
-          key={dipilih.slot.id}
-          open
-          onOpenChange={(buka) => {
-            if (!buka) tutupFormulir();
-          }}
-          slot={dipilih.slot}
+      {dosen.data && lembar && (
+        <LembarBooking
+          key={lembar.nomor}
+          buka={lembar.buka}
+          slot={lembar.slot}
           lecturerId={lecturerId}
           lecturerName={dosen.data.full_name}
-          onAlreadyBookedError={setBentrok}
+          terjadwal={
+            daftarPesanan?.filter((b) => new Date(b.slot.start_at) > sekarang) ?? []
+          }
+          onTutup={tutupLembar}
+          onKeburu={(sebab) => jamKeburu(lembar.slot, sebab)}
         />
       )}
     </>
+  );
+}
+
+interface SpandukKeburuProps {
+  slot: Slot;
+  sebab: SebabGagal;
+  onTutup: () => void;
+}
+
+/** Penjelasan kenapa jam yang tadi dipilih tidak jadi dipesan. */
+function SpandukKeburu({ slot, sebab, onTutup }: SpandukKeburuProps) {
+  const wadah = useRef<HTMLDivElement>(null);
+  // Di HP pengguna bisa sedang jauh di bawah waktu memilih jam.
+  useEffect(() => {
+    wadah.current?.scrollIntoView({ block: "nearest" });
+  }, []);
+
+  const kapan = `${formatTanggalBulanPanjang(slot.start_at)} pukul ${formatJakartaTime(slot.start_at)}`;
+  return (
+    <div className="j-lipat scroll-mt-4" ref={wadah}>
+      <div>
+        <Spanduk
+          varian="galat"
+          className="j-spanduk"
+          judul={
+            sebab === "dipesan"
+              ? "Jam itu baru saja dipesan mahasiswa lain"
+              : "Jam itu baru saja ditutup dosen"
+          }
+          onTutup={onTutup}
+        >
+          {kapan} {sebab === "dipesan" ? "sudah terisi" : "sudah tidak tersedia"}.
+          Pilih jam lain di halaman ini.
+        </Spanduk>
+      </div>
+    </div>
   );
 }
 

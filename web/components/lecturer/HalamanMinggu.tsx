@@ -16,18 +16,16 @@ interface HalamanMingguProps {
   /** False untuk dosen dan admin: jadwalnya cuma bisa dilihat. */
   bolehPesan: boolean;
   onPilih: (pilihan: JamDipilih) => void;
+  /** Id slot yang baru saja keburu dipesan orang lain, supaya selnya bergetar. */
+  goyang: string | null;
+  onSelesaiGoyang: () => void;
 }
 
 /**
  * Jadwal satu minggu. Di layar lebar bentuknya tabel hari dan jam, di HP jadi
  * daftar per hari. Perubahan bentuknya diurus CSS (kelas j-).
  */
-export function HalamanMinggu({
-  minggu,
-  dipilih,
-  bolehPesan,
-  onPilih,
-}: HalamanMingguProps) {
+export function HalamanMinggu({ minggu, ...sisa }: HalamanMingguProps) {
   const libur = kalimatLibur(minggu);
   const kolom = minggu.hari
     .map((h) => (h.jam.length > 0 ? "minmax(0, 1fr)" : "64px"))
@@ -49,9 +47,7 @@ export function HalamanMinggu({
             key={hari.kunci}
             hari={hari}
             baris={minggu.baris}
-            dipilih={dipilih}
-            bolehPesan={bolehPesan}
-            onPilih={onPilih}
+            {...sisa}
           />
         ))}
       </div>
@@ -65,7 +61,7 @@ interface KolomHariProps extends Omit<HalamanMingguProps, "minggu"> {
   baris: Minggu["baris"];
 }
 
-function KolomHari({ hari, baris, dipilih, bolehPesan, onPilih }: KolomHariProps) {
+function KolomHari({ hari, baris, ...sisa }: KolomHariProps) {
   const ada = hari.jam.length > 0;
   return (
     <div
@@ -103,9 +99,7 @@ function KolomHari({ hari, baris, dipilih, bolehPesan, onPilih }: KolomHariProps
                 key={jam.slot.id}
                 jam={jam}
                 namaHari={hari.namaPanjang}
-                dipilih={dipilih?.slot.id === jam.slot.id ? dipilih : null}
-                bolehPesan={bolehPesan}
-                onPilih={onPilih}
+                {...sisa}
               />
             );
           })}
@@ -126,7 +120,20 @@ interface TombolJamProps extends Omit<HalamanMingguProps, "minggu"> {
   namaHari: string;
 }
 
-function TombolJam({ jam, namaHari, dipilih, bolehPesan, onPilih }: TombolJamProps) {
+function TombolJam({
+  jam,
+  namaHari,
+  dipilih: pilihan,
+  bolehPesan,
+  onPilih,
+  goyang,
+  onSelesaiGoyang,
+}: TombolJamProps) {
+  // Begitu pesanannya masuk, jam ini jadi milik pengguna dan bukan pilihan lagi.
+  const dipilih =
+    jam.status === "kosong" && pilihan?.slot.id === jam.slot.id ? pilihan : null;
+  // Getarnya menunggu data baru, waktu jam ini benar-benar sudah terisi.
+  const keburu = goyang === jam.slot.id && jam.status === "terisi";
   const klik = (e: MouseEvent<HTMLButtonElement>) => {
     const kotak = e.currentTarget.firstElementChild!.getBoundingClientRect();
     // detail 0 artinya ditekan lewat papan ketik, jadi tidak ada titik kliknya.
@@ -144,12 +151,17 @@ function TombolJam({ jam, namaHari, dipilih, bolehPesan, onPilih }: TombolJamPro
         "j-jam",
         jam.status === "terisi" && "terisi",
         jam.status === "milik" && "milik",
-        dipilih && "dipilih"
+        dipilih && "dipilih",
+        keburu && "goyang baru-terisi"
       )}
       disabled={!bolehPesan || jam.status !== "kosong"}
       aria-pressed={!!dipilih}
       aria-label={`${namaHari} pukul ${jam.waktu}, ${KATA_STATUS[jam.status]}`}
       onClick={klik}
+      onAnimationEnd={(e) => {
+        // "sapu" itu garis coretnya, gerak terakhir dari rangkaian ini.
+        if (keburu && e.animationName === "sapu") onSelesaiGoyang();
+      }}
     >
       <span className="j-kotak">
         <span

@@ -6,12 +6,15 @@ import { useApiFetch } from "@/hooks/useApiFetch";
 import { toTypedError, type TypedError } from "@/lib/api/errors";
 import type { BookingResponse } from "@/lib/api/types";
 
-export type CreateBookingError = TypedError<"already_booked" | "lead_time" | "limit">;
+export type CreateBookingError = TypedError<
+  "already_booked" | "withdrawn" | "lead_time" | "limit"
+>;
 
 // IDEMPOTENCY_KEY_REUSED sengaja tidak dipetakan (jatuh ke "unknown"): itu
 // tanda bug di klien, bukan kondisi yang bisa diperbaiki pengguna.
 const CREATE_CODES = {
   SLOT_ALREADY_BOOKED: "already_booked",
+  SLOT_WITHDRAWN: "withdrawn",
   SLOT_TOO_SOON: "lead_time",
   BOOKING_LIMIT_REACHED: "limit",
 } as const;
@@ -57,9 +60,9 @@ export function useCreateBooking(lecturerId: string) {
       }
     },
     onError: (error) => {
-      // Slot sudah diambil orang lain: kalender perlu dimuat ulang supaya
-      // slot itu tampil sebagai booked.
-      if (error.type === "already_booked") {
+      // Slot sudah diambil orang lain atau ditutup dosen: jadwal perlu dimuat
+      // ulang supaya tampilannya ikut berubah.
+      if (error.type === "already_booked" || error.type === "withdrawn") {
         queryClient.invalidateQueries({
           queryKey: ["lecturer", lecturerIdRef.current, "slots"],
         });

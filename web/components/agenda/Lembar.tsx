@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useRef, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { AnimatePresence } from "motion/react";
@@ -12,6 +12,8 @@ interface IsiLembarProps {
   onTutup: () => void;
   judul: string;
   kode?: string;
+  /** Catatan kecil di atas kaki, di bawah garis sobekan. */
+  sobekan?: ReactNode;
   kaki?: ReactNode;
   children: ReactNode;
 }
@@ -29,12 +31,25 @@ export function Lembar({ buka, ...isi }: LembarProps) {
   );
 }
 
-function IsiLembar({ onTutup, judul, kode, kaki, children }: IsiLembarProps) {
+function IsiLembar({
+  onTutup,
+  judul,
+  kode,
+  sobekan,
+  kaki,
+  children,
+}: IsiLembarProps) {
   const idJudul = useId();
   const wadah = useRef<HTMLElement>(null);
   const refJudul = useRef<HTMLHeadingElement>(null);
   const hp = useMediaQuery("(max-width: 760px)");
   useFokusTerkurung(wadah, refJudul, onTutup);
+
+  // Judul berganti artinya isi lembarnya berganti, dan tombol yang tadi
+  // difokus bisa saja sudah hilang.
+  useEffect(() => {
+    refJudul.current?.focus({ preventScroll: true });
+  }, [judul]);
 
   const tersembunyi = hp ? { y: "100%" } : { x: "100%" };
 
@@ -81,6 +96,7 @@ function IsiLembar({ onTutup, judul, kode, kaki, children }: IsiLembarProps) {
           </button>
         </div>
         <div className="j-lembar-isi">{children}</div>
+        {sobekan && <p className="j-sobek">{sobekan}</p>}
         {kaki && <div className="j-lembar-kaki">{kaki}</div>}
       </m.aside>
     </>
