@@ -344,4 +344,63 @@ describe("/ketersediaan page", () => {
     expect(jumlahDibatalkan()).toHaveTextContent("0");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
+
+  it("bentrok ditulis di dalam lembar, dan isiannya tidak hilang", async () => {
+    server.use(
+      ...meHandler(),
+      emptyRulesHandler(),
+      emptyExceptionsHandler(),
+      http.post(`${BASE_URL}/availability-rules`, () =>
+        HttpResponse.json(
+          { error: { code: "ATURAN_BENTROK", message: "bentrok" } },
+          { status: 409 }
+        )
+      )
+    );
+    renderPage();
+
+    await userEvent.click(await screen.findByRole("button", { name: "Tambah aturan" }));
+    const lembar = await screen.findByRole("dialog");
+    await userEvent.selectOptions(within(lembar).getByLabelText("Hari"), "Kamis");
+    await userEvent.click(within(lembar).getByRole("button", { name: "Simpan aturan" }));
+
+    expect(await within(lembar).findByRole("alert")).toHaveTextContent(
+      "Sudah ada aturan aktif di hari dan rentang jam yang sama"
+    );
+    expect(within(lembar).getByLabelText("Hari")).toHaveDisplayValue("Kamis");
+  });
+
+  it("aturan aktif tidak bisa dihapus, yang dijeda bisa", async () => {
+    const aturan = {
+      id: "aktif",
+      lecturer_id: "lecturer-1",
+      day_of_week: 1,
+      start_time: "09:00",
+      end_time: "12:00",
+      slot_duration_min: 30,
+      effective_from: "2026-09-01",
+      is_active: true,
+      created_at: "2026-09-01T00:00:00Z",
+      updated_at: "2026-09-01T00:00:00Z",
+    };
+    server.use(
+      ...meHandler(),
+      emptyExceptionsHandler(),
+      http.get(`${BASE_URL}/availability-rules`, () =>
+        HttpResponse.json({
+          rules: [aturan, { ...aturan, id: "jeda", day_of_week: 2, is_active: false }],
+        })
+      )
+    );
+    renderPage();
+
+    // Tombol yang tampil untuk aturan di hari itu.
+    const aksi = (hari: string) =>
+      screen
+        .getAllByRole("button", { name: new RegExp(`jadwal ${hari} `) })
+        .map((tombol) => tombol.textContent);
+    await screen.findByRole("heading", { name: "Senin" });
+    expect(aksi("Senin")).toEqual(["Akhiri", "Jeda"]);
+    expect(aksi("Selasa")).toEqual(["Lanjutkan", "Hapus"]);
+  });
 });

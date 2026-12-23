@@ -159,3 +159,68 @@ describe("AuthProvider kontrak endpoint", () => {
     expect(logoutMethods).toEqual(["POST"]);
   });
 });
+
+describe("AuthProvider kena batas percobaan (429)", () => {
+  /** /auth/refresh membalas 429 sebanyak `kali`, setelah itu berhasil. */
+  function dibatasi(kali: number) {
+    const waktu: number[] = [];
+    server.use(
+      http.post(`${BASE_URL}/auth/refresh`, () => {
+        waktu.push(performance.now());
+        if (waktu.length > kali) return undefined;
+        return HttpResponse.json(
+          {
+            error: {
+              code: "TOO_MANY_REQUESTS",
+              message: "Terlalu banyak percobaan",
+              details: { retry_after_seconds: 1 },
+            },
+          },
+          { status: 429 }
+        );
+      }),
+      ...sessionHandlers({
+        user: {
+          id: "u1",
+          email: "mhs@example.com",
+          full_name: "Mahasiswa",
+          role: "student",
+          is_active: true,
+          created_at: new Date().toISOString(),
+        },
+      })
+    );
+    const status: string[] = [];
+    function Pencatat() {
+      status.push(useAuth().auth.status);
+      return null;
+    }
+    render(
+      <AuthProvider>
+        <AuthReporter />
+        <Pencatat />
+      </AuthProvider>
+    );
+    return { waktu, status };
+  }
+
+  it("menunggu selama yang diminta server lalu mencoba lagi, bukan keluar", async () => {
+    const { waktu, status } = dibatasi(1);
+    await waitFor(
+      () => expect(screen.getByTestId("status")).toHaveTextContent("authenticated"),
+      { timeout: 4000 }
+    );
+    expect(waktu).toHaveLength(2);
+    expect(waktu[1] - waktu[0]).toBeGreaterThan(900);
+    expect(status).not.toContain("anonymous");
+  });
+
+  it("menyerah setelah dua kali mencoba ulang", async () => {
+    const { waktu } = dibatasi(10);
+    await waitFor(
+      () => expect(screen.getByTestId("status")).toHaveTextContent("anonymous"),
+      { timeout: 4500 }
+    );
+    expect(waktu).toHaveLength(3);
+  });
+});

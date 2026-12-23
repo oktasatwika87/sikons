@@ -57,11 +57,11 @@ interface Rekaman {
   completeBodies: Record<string, unknown>[];
 }
 
-function setupHandlers(): Rekaman {
-  const rekaman: Rekaman = { completeBodies: [] };
+function setupHandlers(
   // Booking yang sudah lewat 1 jam: masuk bagian "Perlu ditindaklanjuti".
-  let confirmed = [buatBooking("b1", "Bimbingan skripsi", -JAM)];
-
+  confirmed = [buatBooking("b1", "Bimbingan skripsi", -JAM)]
+): Rekaman {
+  const rekaman: Rekaman = { completeBodies: [] };
   server.use(
     ...sessionHandlers({
       user: {
@@ -156,6 +156,27 @@ describe("/dashboard: tandai selesai", () => {
 
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(rekaman.completeBodies).toEqual([{}]);
+  });
+});
+
+describe("/dashboard: antrean yang perlu ditandai", () => {
+  it("angkanya turun setelah satu sesi ditandai, sesi yang akan datang tidak dihitung", async () => {
+    setupHandlers([
+      buatBooking("b1", "Bimbingan skripsi", -JAM),
+      buatBooking("b2", "Nilai UTS", -2 * JAM),
+      buatBooking("b3", "Rencana studi", 48 * JAM),
+    ]);
+    const user = userEvent.setup();
+    renderDashboard();
+
+    expect(await screen.findByRole("img", { name: "2 sesi menunggu" })).toBeInTheDocument();
+    const [pertama] = screen.getAllByRole("button", { name: /^Tandai selesai: / });
+    await user.click(pertama);
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Simpan dan tandai selesai" }));
+
+    expect(await screen.findByRole("img", { name: "1 sesi menunggu" })).toHaveTextContent("1");
+    expect(screen.getByText("Rencana studi")).toBeInTheDocument();
   });
 });
 

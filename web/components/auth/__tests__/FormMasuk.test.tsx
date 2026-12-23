@@ -1,5 +1,5 @@
 /**
- * Test halaman masuk: tujuan setelah berhasil masuk.
+ * Test halaman masuk: tujuan setelah berhasil masuk, akun demo, dan pesannya.
  *
  * - Tanpa ?next=, atau isinya kosong -> "/".
  * - Dengan ?next=/akun -> "/akun".
@@ -35,6 +35,14 @@ afterAll(() => server.close());
 const { default: LoginPage } = await import("@/app/login/page");
 const { AuthProvider } = await import("@/lib/auth/AuthContext");
 
+async function bukaLogin(searchParams: Record<string, string>) {
+  const halaman = await LoginPage({
+    params: Promise.resolve({}),
+    searchParams: Promise.resolve(searchParams),
+  });
+  render(<AuthProvider>{halaman}</AuthProvider>);
+}
+
 /** Buka /login dengan parameter ini, lalu masuk dengan akun yang benar. */
 async function masukDari(searchParams: Record<string, string>) {
   server.use(
@@ -55,11 +63,7 @@ async function masukDari(searchParams: Record<string, string>) {
       })
     )
   );
-  const halaman = await LoginPage({
-    params: Promise.resolve({}),
-    searchParams: Promise.resolve(searchParams),
-  });
-  render(<AuthProvider>{halaman}</AuthProvider>);
+  await bukaLogin(searchParams);
 
   const user = userEvent.setup();
   await user.type(screen.getByLabelText("Email"), "mahasiswa@uni.ac.id");
@@ -83,5 +87,59 @@ describe("halaman masuk: tujuan setelah berhasil masuk", () => {
   it("dengan ?next= kosong -> pindah ke /", async () => {
     await masukDari({ next: "" });
     expect(mockRouter.replace.mock.calls).toEqual([["/"]]);
+  });
+});
+
+describe("halaman masuk: akun demo", () => {
+  it.each([
+    ["Mahasiswa", "ani@sikons.test"],
+    ["Dosen", "budi@sikons.test"],
+  ])("tombol %s mengisi formulir tanpa langsung masuk", async (peran, email) => {
+    server.use(...anonymousHandlers());
+    await bukaLogin({});
+    await userEvent.click(screen.getByRole("button", { name: new RegExp(`^${peran}`) }));
+
+    expect(screen.getByLabelText("Email")).toHaveValue(email);
+    expect(screen.getByLabelText("Kata sandi")).toHaveValue("password123");
+    // Tinggal tekan Enter.
+    expect(screen.getByRole("button", { name: "Masuk" })).toHaveFocus();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe("halaman masuk: pesan", () => {
+  const SESI_BERAKHIR = "Sesi kamu sudah berakhir. Masuk lagi untuk melanjutkan.";
+
+  it("?sesi=berakhir menjelaskan kenapa harus masuk lagi", async () => {
+    server.use(...anonymousHandlers());
+    await bukaLogin({ sesi: "berakhir" });
+    expect(screen.getByRole("status")).toHaveTextContent(SESI_BERAKHIR);
+  });
+
+  it.each([
+    [401, "INVALID_CREDENTIALS", undefined, "Email atau kata sandi salah."],
+    [
+      429,
+      "TOO_MANY_REQUESTS",
+      { retry_after_seconds: 30 },
+      "Terlalu banyak percobaan. Coba lagi dalam 30 detik.",
+    ],
+  ])("ditolak %i %s", async (status, code, details, pesan) => {
+    server.use(
+      ...anonymousHandlers(),
+      http.post(`${BASE_URL}/auth/login`, () =>
+        HttpResponse.json({ error: { code, message: "pesan server", details } }, { status })
+      )
+    );
+    await bukaLogin({ sesi: "berakhir" });
+    const user = userEvent.setup();
+    await user.type(screen.getByLabelText("Email"), "mahasiswa@uni.ac.id");
+    await user.type(screen.getByLabelText("Kata sandi"), "password123");
+    await user.click(screen.getByRole("button", { name: "Masuk" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(pesan);
+    expect(screen.queryByText(SESI_BERAKHIR)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Masuk" })).toBeEnabled();
+    expect(mockRouter.replace).not.toHaveBeenCalled();
   });
 });

@@ -10,6 +10,7 @@
 import { type ReactNode } from "react";
 import { describe, expect, it, beforeAll, afterEach, afterAll, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { setupServer } from "msw/node";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -137,5 +138,25 @@ describe("LecturerList: filter URL diteruskan ke endpoint", () => {
     const url = new URL(log[0].url);
     expect(url.pathname).toBe("/api/v1/lecturers");
     expect(url.search).toBe("");
+  });
+});
+
+describe("LecturerList: URL terlambat berganti", () => {
+  it("huruf yang diketik sambil menunggu tidak ditimpa isi URL", async () => {
+    setupLecturersHandler([]);
+    renderWithProviders(<LecturerList />);
+    const user = userEvent.setup();
+    const isian = screen.getByLabelText("Nama dosen");
+
+    await user.type(isian, "bu");
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith("/dosen?q=bu", { scroll: false })
+    );
+    // URL-nya baru berganti ke q=bu waktu "d" sudah masuk.
+    await user.keyboard("d");
+    mockSearchParams = new URLSearchParams("q=bu");
+    await user.keyboard("i");
+
+    expect(isian).toHaveValue("budi");
   });
 });

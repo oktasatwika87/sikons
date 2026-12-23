@@ -3,7 +3,8 @@
  *  - minggu paling awal adalah minggu berjalan, bisa maju lalu balik lagi,
  *  - request slot dimulai dari hari ini 00:00 WIB,
  *  - 409 SLOT_ALREADY_BOOKED dari POST /bookings menutup lembar dan memunculkan
- *    spanduk di halaman.
+ *    spanduk di halaman,
+ *  - lembar yang dibuka lagi mulai dari kosong dengan kunci idempotensi baru.
  *
  * Tanggalnya dipatok, jadi hasilnya sama hari apa pun test dijalankan.
  */
@@ -167,5 +168,38 @@ describe("JadwalDosen: SLOT_ALREADY_BOOKED", () => {
     expect(spanduk).toHaveTextContent("Jam itu baru saja dipesan mahasiswa lain");
     expect(spanduk).toHaveTextContent("Kamis, 3 Desember pukul 09:00");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+});
+
+describe("JadwalDosen: lembar dibuka lagi", () => {
+  it("isinya kosong lagi dan Idempotency-Key-nya baru", async () => {
+    const kunci: (string | null)[] = [];
+    renderJadwal();
+    server.use(
+      http.post(`${BASE_URL}/bookings`, ({ request }) => {
+        kunci.push(request.headers.get("Idempotency-Key"));
+        return HttpResponse.json(
+          { error: { code: "INTERNAL_ERROR", message: "galat" } },
+          { status: 500 }
+        );
+      })
+    );
+    const user = userEvent.setup();
+    await screen.findByText("Pesananmu");
+
+    for (const topik of ["Bimbingan skripsi", "Nilai UTS"]) {
+      await user.click(await screen.findByRole("button", { name: JAM_MINGGU_INI }));
+      const lembar = await screen.findByRole("dialog", { name: "Pesan konsultasi" });
+      expect(within(lembar).getByLabelText("Topik")).toHaveValue("");
+      await user.type(within(lembar).getByLabelText("Topik"), topik);
+      await user.click(within(lembar).getByRole("button", { name: "Pesan konsultasi" }));
+      await within(lembar).findByRole("alert");
+      await user.click(within(lembar).getByRole("button", { name: "Batal" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    }
+
+    expect(kunci).toHaveLength(2);
+    expect(kunci[1]).toBeTruthy();
+    expect(kunci[1]).not.toBe(kunci[0]);
   });
 });
