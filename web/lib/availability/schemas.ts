@@ -134,7 +134,7 @@ export const createExceptionSchema = z
 export type CreateExceptionValues = z.infer<typeof createExceptionSchema>;
 
 /**
- * Hitung jumlah slot yang akan dibuat dari form rule.
+ * Hitung jumlah jam konsultasi per minggu dari satu aturan.
  * Dihitung di klien, BUKAN dari API.
  */
 export function calcSlotCount(values: CreateRuleValues): number {

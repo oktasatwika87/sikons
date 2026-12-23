@@ -1,7 +1,11 @@
 "use client";
 
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { keepPreviousData } from "@tanstack/react-query";
+import {
+  keepPreviousData,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useApiFetch } from "@/hooks/useApiFetch";
 import { useAuth } from "@/lib/auth/AuthContext";
 import { ApiError } from "@/lib/api/errors";
@@ -25,6 +29,8 @@ function invalidateLecturerSlots(queryClient: ReturnType<typeof useQueryClient>,
 function invalidateAvailability(queryClient: ReturnType<typeof useQueryClient>) {
   queryClient.invalidateQueries({ queryKey: ["availability-rules"] });
   queryClient.invalidateQueries({ queryKey: ["availability-exceptions"] });
+  // Perubahan jadwal bisa ikut membatalkan konsultasi.
+  queryClient.invalidateQueries({ queryKey: ["bookings"] });
 }
 
 // ------------------------------------------------------------------ Rule mutations

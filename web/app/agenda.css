@@ -548,6 +548,51 @@
     .d-tindak-aksi .tombol-kecil { height: 44px; }
   }
 
+  /* Ketersediaan */
+  .t-atur { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 36px 28px; align-items: start; }
+  .t-panel { margin-bottom: 36px; scroll-margin: 24px 0 96px; }
+  .t-penjelas { padding: 12px 16px 12px 122px; border-bottom: 1px solid var(--garis); font-size: 14px; line-height: 20px; color: var(--tinta2); }
+  .t-penjelas b { color: var(--tinta); font-weight: 700; }
+  .t-hari { display: grid; grid-template-columns: 96px minmax(0, 1fr); column-gap: 26px; padding: 10px 16px 10px 0; border-bottom: 1px solid var(--garis); }
+  .t-hari-nama { padding: 6px 0 0 16px; font-size: 15px; line-height: 24px; font-weight: 700; }
+  .t-aturan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 6px 0; }
+  .t-aturan + .t-aturan { margin-top: 6px; padding-top: 12px; border-top: 1px dashed var(--garis); }
+  .t-aturan-info { flex: 1; min-width: 200px; }
+  .t-rentang { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; font-size: 16px; line-height: 24px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .t-detail { font-size: 13px; line-height: 18px; color: var(--tinta2); font-variant-numeric: tabular-nums; }
+  .t-lencana { padding: 1px 8px; border-radius: 4px; background: var(--lembar2); color: var(--tinta2); font-size: 13px; line-height: 18px; }
+  .t-aksi { display: flex; gap: 6px; }
+  .g-wadah .t-hapus { color: var(--bata); }
+  .t-libur { padding: 14px 16px 14px 122px; font-size: 14px; line-height: 20px; color: var(--tinta2); }
+  .t-ringkasan { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .t-ringkasan dt { font-size: 13px; line-height: 18px; color: var(--tinta2); }
+  .t-ringkasan dd { font-size: 24px; line-height: 32px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .t-pengecualian { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 8px 12px 16px; border-bottom: 1px solid var(--garis); }
+  .t-pengecualian:last-child { border-bottom: 0; }
+  .t-dua { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+  .t-pilih { position: relative; display: block; }
+  .t-pilih select { appearance: none; padding-right: 32px; cursor: pointer; }
+  .t-pilih .ic { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--tinta2); }
+  .t-segmen { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 2px; }
+  .t-segmen button { height: 40px; min-width: 52px; padding: 0 12px; border: 1.5px solid var(--tepi); border-radius: 4px; background: #fff; color: var(--tinta); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; transition: background 160ms ease, transform 90ms ease; }
+  .t-segmen button:active { transform: scale(.97); }
+  .t-segmen button[aria-pressed="true"] { background: var(--papan); border-color: var(--papan); color: #fff; }
+  .t-segmen button:focus-visible { outline: 2px solid var(--papan); outline-offset: 2px; }
+  @media (hover: hover) and (pointer: fine) {
+    .t-segmen button[aria-pressed="false"]:hover { background: var(--papan-muda); }
+  }
+  @media (max-width: 1023px) {
+    .t-atur { grid-template-columns: minmax(0, 1fr); }
+    .t-ringkasan { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .t-hari { grid-template-columns: 56px minmax(0, 1fr); column-gap: 18px; padding: 8px 14px 8px 0; }
+    .t-hari-nama { padding-left: 10px; font-size: 13px; }
+    .t-penjelas, .t-libur { padding-left: 74px; }
+    .t-ringkasan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .t-segmen button, .t-aksi .tombol-kecil { height: 44px; }
+  }
+
   /* Daftar dosen */
   .f-input::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
   .k-baris { position: relative; display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; column-gap: 20px; align-items: center; min-height: 72px; padding: 14px 16px 14px 0; border-bottom: 1px solid var(--garis); transition: background 160ms ease; }
