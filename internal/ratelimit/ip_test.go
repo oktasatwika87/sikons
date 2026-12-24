@@ -100,3 +100,35 @@ func TestIPKlien(t *testing.T) {
 		})
 	}
 }
+
+func TestIPDariWeb(t *testing.T) {
+	const rahasia = "rahasia-uji-yang-panjangnya-cukup-32"
+
+	kasus := []struct {
+		nama      string
+		setelan   string
+		kiriman   string
+		ip        string
+		mau       string
+		dipercaya bool
+	}{
+		{"rahasia cocok", rahasia, rahasia, "203.0.113.7", "203.0.113.7", true},
+		{"rahasia salah", rahasia, "tebakan", "203.0.113.7", "", false},
+		{"rahasia tidak dikirim", rahasia, "", "203.0.113.7", "", false},
+		{"api tanpa rahasia", "", "", "203.0.113.7", "", false},
+		{"rahasia cocok tapi bukan IP", rahasia, rahasia, "bukan-ip", "", false},
+	}
+
+	for _, k := range kasus {
+		t.Run(k.nama, func(t *testing.T) {
+			r := httptest.NewRequest("POST", "/api/v1/auth/login", nil)
+			r.Header.Set(HeaderRahasiaWeb, k.kiriman)
+			r.Header.Set(HeaderIPWeb, k.ip)
+
+			ip, ok := IPDariWeb(r, k.setelan)
+			if ip != k.mau || ok != k.dipercaya {
+				t.Errorf("IPDariWeb = %q, %v, mau %q, %v", ip, ok, k.mau, k.dipercaya)
+			}
+		})
+	}
+}

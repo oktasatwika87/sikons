@@ -88,3 +88,17 @@ func TestLoad_TrustProxyHeaders(t *testing.T) {
 		})
 	}
 }
+
+func TestLoad_ProxySecretPendekDitolak(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://test:test@localhost:5432/test?sslmode=disable")
+
+	t.Setenv("PROXY_SECRET", "pendek")
+	if _, err := Load(); err == nil {
+		t.Fatal("Load() seharusnya gagal untuk PROXY_SECRET yang pendek")
+	}
+
+	t.Setenv("PROXY_SECRET", "12345678901234567890123456789012")
+	if _, err := Load(); err != nil {
+		t.Fatalf("Load() gagal: %v", err)
+	}
+}

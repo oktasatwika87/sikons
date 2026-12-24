@@ -1,6 +1,7 @@
 package ratelimit
 
 import (
+	"crypto/subtle"
 	"net/http"
 	"net/netip"
 	"strings"
@@ -38,6 +39,32 @@ func IPKlien(r *http.Request, percayaProxy bool) string {
 	// RemoteAddr yang tidak berbentuk IP (misalnya koneksi lewat unix
 	// socket) tetap dipakai apa adanya supaya tetap ada kuncinya.
 	return r.RemoteAddr
+}
+
+// Header yang ditulis web/proxy.ts. Namanya harus sama di kedua tempat.
+const (
+	HeaderRahasiaWeb = "X-Sikons-Rahasia"
+	HeaderIPWeb      = "X-Sikons-Ip"
+)
+
+// IPDariWeb membaca IP klien yang dikirim web kalau web dan api ada di hosting
+// yang berbeda. Di antara keduanya ada proxy milik hosting yang ikut menambah
+// X-Forwarded-For, jadi entri paling kanannya bukan lagi IP pengunjung.
+//
+// api di susunan itu juga bisa dihubungi langsung tanpa lewat web, makanya IP
+// dari header cuma dipakai kalau rahasianya cocok. ok=false berarti pemanggil
+// harus menentukan IP dengan cara biasa.
+func IPDariWeb(r *http.Request, rahasia string) (ip string, ok bool) {
+	if rahasia == "" {
+		return "", false
+	}
+	// Dibandingkan dengan waktu tetap, supaya lamanya balasan tidak
+	// membocorkan berapa karakter yang sudah benar.
+	kiriman := r.Header.Get(HeaderRahasiaWeb)
+	if subtle.ConstantTimeCompare([]byte(kiriman), []byte(rahasia)) != 1 {
+		return "", false
+	}
+	return normalkanIP(strings.TrimSpace(r.Header.Get(HeaderIPWeb)))
 }
 
 // ipPalingKanan mengambil entri terakhir X-Forwarded-For. Header ini bisa

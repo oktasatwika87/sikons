@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/oktasatwika87/sikons/internal/config"
+	"github.com/oktasatwika87/sikons/internal/ratelimit"
 )
 
 // Test di file ini memakai router asli (s.Routes()) tapi TIDAK butuh
@@ -254,5 +255,44 @@ func TestRateLimit_LogoutTidakDibatasi(t *testing.T) {
 		if rec.Code != http.StatusNoContent {
 			t.Fatalf("logout ke-%d: status = %d, mau 204", i, rec.Code)
 		}
+	}
+}
+
+// api di Render bisa dihubungi langsung. Header IP tanpa rahasia yang benar
+// tidak boleh memberi jatah baru.
+func TestRateLimit_IPDariWebButuhRahasia(t *testing.T) {
+	const rahasia = "rahasia-uji-yang-panjangnya-cukup-32"
+	s := New(config.Config{Env: "test", ProxySecret: rahasia}, Deps{
+		Log: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	})
+	h := s.Routes()
+	const path = "/api/v1/auth/login"
+	const perantara = "10.0.0.1:4000"
+
+	kirim := func(kunci, ip string) int {
+		return kirimAuth(h, path, perantara, map[string]string{
+			ratelimit.HeaderRahasiaWeb: kunci,
+			ratelimit.HeaderIPWeb:      ip,
+		}).Code
+	}
+
+	for i := range batasLoginJumlah {
+		if kirim(rahasia, "203.0.113.7") == http.StatusTooManyRequests {
+			t.Fatalf("request ke-%d sudah 429", i+1)
+		}
+	}
+	if got := kirim(rahasia, "203.0.113.7"); got != http.StatusTooManyRequests {
+		t.Errorf("pengunjung yang sama = %d, mau 429", got)
+	}
+	if got := kirim(rahasia, "203.0.113.8"); got == http.StatusTooManyRequests {
+		t.Error("pengunjung lain ikut kena 429")
+	}
+
+	// Rahasia salah: ganti-ganti IP tetap dihitung sebagai satu alamat.
+	for i := range batasLoginJumlah {
+		kirim("tebakan", fmt.Sprintf("198.51.100.%d", i))
+	}
+	if got := kirim("tebakan", "198.51.100.200"); got != http.StatusTooManyRequests {
+		t.Errorf("IP karangan = %d, mau 429", got)
 	}
 }

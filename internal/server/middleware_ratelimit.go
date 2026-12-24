@@ -39,7 +39,10 @@ const (
 func (s *Server) batasiPerIP(l *ratelimit.Limiter) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			ip := ratelimit.IPKlien(r, s.cfg.TrustProxyHeaders)
+			ip, dariWeb := ratelimit.IPDariWeb(r, s.cfg.ProxySecret)
+			if !dariWeb {
+				ip = ratelimit.IPKlien(r, s.cfg.TrustProxyHeaders)
+			}
 			ok, tunggu := l.Izinkan(ip)
 			if ok {
 				next.ServeHTTP(w, r)

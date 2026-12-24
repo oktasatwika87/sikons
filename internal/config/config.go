@@ -37,6 +37,9 @@ type Config struct {
 	// TrustProxyHeaders: kalau true, IP klien untuk rate limit dibaca dari
 	// entri paling kanan X-Forwarded-For (ditulis Caddy), bukan RemoteAddr.
 	TrustProxyHeaders bool
+	// ProxySecret: rahasia bersama dengan web/proxy.ts. Kalau terisi, IP klien
+	// yang dikirim web dipercaya asal rahasianya cocok. Kosong = tidak dipakai.
+	ProxySecret string
 }
 
 // Load membaca env dan mengembalikan error kalau ada yang wajib tapi kosong.
@@ -167,6 +170,14 @@ func Load() (Config, error) {
 			return Config{}, fmt.Errorf("TRUST_PROXY_HEADERS %q harus true atau false: %w", v, err)
 		}
 		cfg.TrustProxyHeaders = b
+	}
+
+	// PROXY_SECRET dipakai kalau web dan api di hosting yang berbeda. Rahasia
+	// pendek ditolak karena api-nya bisa dihubungi langsung dari internet,
+	// jadi bisa dicoba-coba.
+	cfg.ProxySecret = os.Getenv("PROXY_SECRET")
+	if cfg.ProxySecret != "" && len(cfg.ProxySecret) < 32 {
+		return Config{}, fmt.Errorf("PROXY_SECRET minimal 32 karakter")
 	}
 
 	// Dikumpulkan dulu semuanya, baru dilaporkan sekaligus. Melaporkan satu
