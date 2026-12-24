@@ -108,7 +108,7 @@ export function FormMasuk({
             ))}
           </div>
           <p className="f-kecil mt-3">
-            Data demo kembali ke awal setiap hari pukul 03:00 WIB.
+            Data demo kembali ke awal setiap hari sekitar pukul 03:00 WIB.
           </p>
         </>
       }

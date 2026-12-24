@@ -9,6 +9,7 @@ import {
 import { AuthProvider, useAuth } from "@/lib/auth/AuthContext";
 import { GerakProvider } from "@/components/agenda/GerakProvider";
 import { KerangkaAplikasi } from "@/components/agenda/KerangkaAplikasi";
+import { ServerBangun } from "@/components/agenda/ServerBangun";
 
 /**
  * Wrapper client untuk seluruh halaman.
@@ -45,6 +46,7 @@ export default function Providers({ children }: { children: ReactNode }) {
       <GerakProvider>
         <AuthProvider>
           <BuangDataAkun />
+          <ServerBangun />
           <KerangkaAplikasi>{children}</KerangkaAplikasi>
         </AuthProvider>
       </GerakProvider>
