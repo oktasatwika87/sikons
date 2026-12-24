@@ -1,0 +1,59 @@
+name: Reset demo
+
+# Migrasi lalu isi ulang data demo di database yang dipakai demo publik.
+# Slot 30 hari ke depan ikut dibuat ulang, jadi generate-slots tidak perlu
+# dijadwalkan sendiri.
+#
+# ISI DATABASE DIHAPUS setiap kali jalan. Alamatnya dari secret
+# DEMO_DATABASE_URL.
+on:
+  schedule:
+    # 20:00 UTC = 03:00 WIB. GitHub sering telat beberapa menit.
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Jangan sampai dua reset jalan bersamaan.
+concurrency:
+  group: reset-demo
+
+jobs:
+  reset:
+    name: Reset
+    # Hanya di repo utama, bukan di fork atau salinannya.
+    if: github.repository == 'oktasatwika87/sikons'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: ${{ secrets.DEMO_DATABASE_URL }}
+
+    steps:
+      - name: Cek secret terisi
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "Secret DEMO_DATABASE_URL belum diisi."
+            exit 1
+          fi
+
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Setup Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      # Neon menambahkan channel_binding di alamatnya, dan migrate tidak
+      # mengenalnya.
+      - name: Migrasi schema
+        run: |
+          curl -fsSL -o /tmp/migrate.tgz \
+            https://github.com/golang-migrate/migrate/releases/download/v4.17.1/migrate.linux-amd64.tar.gz
+          tar -xzf /tmp/migrate.tgz -C /tmp migrate
+          /tmp/migrate -path=migrations -database="${DATABASE_URL/&channel_binding=require/}" up
+
+      - name: Reset data demo
+        run: make demo-reset

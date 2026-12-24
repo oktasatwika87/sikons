@@ -1,0 +1,30 @@
+# api SIKONS di Render, paket gratis. Web-nya di Vercel dan databasenya di
+# Neon. Ini jalur kedua selain docker-compose.prod.yml, yang tetap dipakai
+# kalau semuanya mau dijalankan di satu server.
+services:
+  - type: web
+    name: sikons-api
+    runtime: docker
+    plan: free
+    # Satu wilayah dengan database, supaya tiap query tidak menyeberang benua.
+    region: singapore
+    branch: main
+    healthCheckPath: /healthz
+    # Tunggu CI hijau dulu.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: HTTP_PORT
+        value: "10000"
+      - key: CORS_ALLOWED_ORIGINS
+        value: https://sikons.oktasatwika.my.id
+      # Dibuat sendiri oleh Render.
+      - key: JWT_SECRET
+        generateValue: true
+      # Nilainya disalin ke PROXY_SECRET di Vercel.
+      - key: PROXY_SECRET
+        generateValue: true
+      # Diisi manual, dari Neon.
+      - key: DATABASE_URL
+        sync: false
