@@ -8,8 +8,8 @@ import { Spanduk } from "./Spanduk";
 const TUNGGU_MS = 4000;
 
 /**
- * Pemberitahuan kalau server lama menjawab. Hosting gratis mematikan api yang
- * sepi, dan menyalakannya lagi bisa sampai satu menit. Tanpa ini halamannya
+ * Pemberitahuan kalau server lama menjawab. Hosting gratis mematikan api dan
+ * database yang sepi, dan menyalakannya lagi butuh waktu. Tanpa ini halamannya
  * terlihat macet.
  *
  * Patokannya pemeriksaan sesi, karena itu selalu request pertama ke api.
@@ -32,7 +32,7 @@ export function ServerBangun() {
       className="fixed inset-x-4 top-2 z-40 mx-auto max-w-md"
       judul="Server demo sedang dinyalakan"
     >
-      Biasanya paling lama satu menit. Halaman ini lanjut sendiri.
+      Tunggu sebentar, halaman ini lanjut sendiri.
     </Spanduk>
   );
 }

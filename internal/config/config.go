@@ -52,7 +52,7 @@ type Config struct {
 func Load() (Config, error) {
 	cfg := Config{
 		Env:         env("APP_ENV", "development"),
-		HTTPPort:    env("HTTP_PORT", "8080"),
+		HTTPPort:    env("HTTP_PORT", env("PORT", "8080")), // PORT diisi sendiri oleh Vercel
 		DatabaseURL: os.Getenv("DATABASE_URL"),
 		LogLevel:    parseLevel(env("LOG_LEVEL", "info")),
 		JWTSecret:   os.Getenv("JWT_SECRET"),

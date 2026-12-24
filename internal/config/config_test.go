@@ -102,3 +102,29 @@ func TestLoad_ProxySecretPendekDitolak(t *testing.T) {
 		t.Fatalf("Load() gagal: %v", err)
 	}
 }
+
+func TestLoad_PortDariHosting(t *testing.T) {
+	t.Setenv("DATABASE_URL", "postgres://test:test@localhost:5432/test?sslmode=disable")
+
+	kasus := []struct {
+		nama, httpPort, port, mau string
+	}{
+		{"tidak ada yang diisi", "", "", "8080"},
+		{"cuma PORT", "", "3456", "3456"},
+		{"HTTP_PORT menang", "9000", "3456", "9000"},
+	}
+	for _, k := range kasus {
+		t.Run(k.nama, func(t *testing.T) {
+			t.Setenv("HTTP_PORT", k.httpPort)
+			t.Setenv("PORT", k.port)
+
+			cfg, err := Load()
+			if err != nil {
+				t.Fatalf("Load() gagal: %v", err)
+			}
+			if cfg.HTTPPort != k.mau {
+				t.Errorf("HTTPPort = %q, mau %q", cfg.HTTPPort, k.mau)
+			}
+		})
+	}
+}

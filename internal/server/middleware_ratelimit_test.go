@@ -258,7 +258,7 @@ func TestRateLimit_LogoutTidakDibatasi(t *testing.T) {
 	}
 }
 
-// api di Render bisa dihubungi langsung. Header IP tanpa rahasia yang benar
+// api punya alamat publik sendiri, jadi bisa dihubungi langsung. Header IP tanpa rahasia yang benar
 // tidak boleh memberi jatah baru.
 func TestRateLimit_IPDariWebButuhRahasia(t *testing.T) {
 	const rahasia = "rahasia-uji-yang-panjangnya-cukup-32"

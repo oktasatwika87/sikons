@@ -1,8 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
- * Meneruskan /api/* ke server api kalau web dan api ada di hosting yang
- * berbeda (web di Vercel, api di Render).
+ * Meneruskan /api/* ke server api kalau web dan api punya alamat
+ * sendiri-sendiri (dua project di Vercel).
  *
  * Browser tetap cuma bicara dengan satu alamat, jadi cookie refresh
  * (SameSite=Strict, Path=/api/v1/auth) jalan tanpa CORS. Path-nya diteruskan

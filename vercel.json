@@ -1,0 +1,10 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "go",
+  "regions": ["sin1"],
+  "build": {
+    "env": {
+      "GO_BUILD_FLAGS": "-trimpath -tags timetzdata -ldflags '-s -w'"
+    }
+  }
+}
